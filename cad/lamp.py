@@ -43,8 +43,10 @@ FEET, X_MICS = [(x, y) for x in (-82, 82) for y in (-69, 69)], 87.0
 Z_BOTTOM, Z_DECK = 6.0, 58.7
 Z_THRUST, H_THRUST = 49.7, 5.04     # AXK4565 thrust bearing: 45 × 65, 3 mm + two 1 mm washers
 R_CUP = 34.6
+R_INSERT = 2.0                      # ruthex M3 × 5.7: Ø 4.6 in a Ø 4.0 hole, 6.7 mm deep at least
 Z_MICS = 45.5                      # microphone bar, behind the front face
-SPEAKER, R_SPEAKER = (-55.0, -50.0), 26.25     # at the rear, facing the table
+SPEAKER, R_SPEAKER = (-57.0, -49.0), 26.25     # at the rear, facing the table
+Y_BUTTON, Z_BUTTON, X_BUTTON = -16.0, 30.0, -84.0  # push button in the rear face; x of the front of its perfboard
 BOARD, ADAPTER = (41.6, -56.5), (-11.2, -57.5)  # centres of the reSpeaker board and of the servo adapter
 Z_BOARDS = 24.4                  # underside of the circuit boards
 
@@ -93,6 +95,12 @@ def servo_pocket(opening):
     return (block(x0, x1, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP) + block(g0, g1, -19.4, 19.4, -9.8, 9.8)
             + cyl_y(10.6, -Y_BODY - 1, Y_BODY + 1)
             + block(16.2, S_REAR + 1.5, WIRE_FLOOR, 0, -7, 7))        # the servo's wires leave over its rear cover
+
+
+def wrist_pocket():
+    """Like servo_pocket, but closed on the shaft side: the horns are fitted after the rounded end of the arm, from the sides."""
+    return (block(-60, S_REAR + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP) + block(-60, S_REAR + GAP, -19.4, 0, -9.8, 9.8)
+            + block(16.2, S_REAR + 1.5, WIRE_FLOOR, 0, -7, 7) + block(11, 16.3, WIRE_FLOOR, 0, -9.6, 9.6))
 
 
 def servo_screws():
@@ -177,21 +185,26 @@ def base_shell():
     for x in (-42, 43):                                              # yaw cradle mounts
         for y in (-12, 12):
             s += cyl_z(4.2, Z_THRUST - 3, Z_DECK - 1, x, y)
-            s -= cyl_z(2.1, Z_THRUST - 4, Z_THRUST + 3, x, y)
+            s -= cyl_z(R_INSERT, Z_THRUST - 4, Z_THRUST + 4, x, y)
     for x, y in FEET:                                                # bottom plate screws
         foot = cyl_z(4.5, Z_BOTTOM + 3, 14.6, x, y) + Pos(x, y, 14.6) * Cone(4.5, 0.2, 4.3, align=BOTTOM)
         corner = block(min(x, x * 1.3), max(x, x * 1.3), min(y, y * 1.3), max(y, y * 1.3), Z_BOTTOM + 3, 14.6)
         s += foot + (corner & prism(BASE - 1, R_BASE - .5, 0, 60))
-        s -= cyl_z(2.1, 0, Z_BOTTOM + 10, x, y)
+        s -= cyl_z(R_INSERT, 0, Z_BOTTOM + 10, x, y)
     # Microphone bar: a flat pad inside the front face, 4 small holes
     s += block(X_MICS, 90.5, -57, 57, Z_MICS - 6, Z_DECK - 1)
     for y in (-49.5, -16.5, 16.5, 49.5):
         s -= cyl_x(0.9, 80, 100, y, Z_MICS - 0.65)
     for y in (-31.25, 31.25):
         s -= cyl_x(1.25, 80, 91.6, y, Z_MICS)
-    # Rear face: 12 V jack, microphone and camera cut-off
+    # Rear face: 12 V jack, then a 6 × 6 × 10 mm tactile switch whose Ø 3.5 stem shows. Its perfboard (14 × 16) drops into
+    # a pocket and a post of the bottom plate holds it from behind.
     s -= cyl_x(4.1, -100, -80, 0, 30)
-    s -= cyl_x(3.1, -100, -80, -18, 30)
+    y, z = Y_BUTTON, Z_BUTTON
+    pad = make_face(Polyline((-90.1, z - 9.5), (X_BUTTON + 1.8, z - 9.5), (X_BUTTON + 1.8, z + 9.8), (-90.1, z + 17.7), close=True))
+    s += extrude(Plane((0, y, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0)).location * pad, 8.6, both=True)
+    s -= block(X_BUTTON, -70, y - 7.2, y + 7.2, 10, z + 8.2) + block(X_BUTTON - 4, X_BUTTON + 1, y - 4.2, y + 4.2, z - 4.2, z + 4.2)
+    s -= cyl_x(2.0, -100, -80, y, z)
     s -= Compound(children=[cylinder for cylinder, _ in vents()])
     return s
 
@@ -204,7 +217,7 @@ def bottom_plate():
     z = Z_BOTTOM + 3
     f = prism(BASE - 0.4, R_BASE - 0.2, Z_BOTTOM, z)
     for x, y in FEET:
-        f -= cyl_z(1.7, 0, 20, x, y)
+        f -= cyl_z(1.7, 0, 20, x, y) + cyl_z(5.1, 0, Z_BOTTOM + 0.5, x, y) + cyl_z(5.4, Z_BOTTOM + 0.5, Z_FOOT_SCREW, x, y)     # the feet snap in here
     for x0, x1, cy in BALLAST:
         f += block(x0 - 2.4, x1 + 5, cy - 22.4, cy + 22.4, z - 0.1, 19.7)
     for x0, x1, cy in BALLAST:
@@ -218,18 +231,24 @@ def bottom_plate():
             f += cyl_z(r + 1.6, z - 0.1, seat, x, y) + Pos(x, y, seat - 0.1) * Cone(r, r - 0.3, top - seat + 0.7, align=BOTTOM)
     for x0, x1, cy in BALLAST:
         f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7)       # keep the posts out of the tunnels
-    for h in HOOKS:
-        f += hook(*h)
     sx, sy = SPEAKER                                                  # speaker: grille underneath, clamping ring above
     f -= cyl_z(1.4, 0, 20, sx, sy)
     for rr, n in ((5, 6), (10, 12), (15, 18), (20, 24)):
         for x, y in bolt_circle(n, rr):
             f -= cyl_z(1.4, 0, 20, sx + x, sy + y)
     for x, y in SPEAKER_SCREWS:
-        f += cyl_z(3.6, z - 0.1, z + 3, x, y) - cyl_z(1.25, Z_BOTTOM + 1.2, 20, x, y)
-    f += block(47.4, 77.6, -22.6, 32.6, Z_BOTTOM + 2, 13) - block(49, 76, -21, 31, z, 20)   # tray for the 5 V converter
+        f += cyl_z(3.6, z - 0.1, z + 1.5, x, y)
+        f -= cyl_z(1.25, Z_BOTTOM + 1.2, 20, x, y)
+    f += block(47.4, 77.6, -23.1, 33.1, Z_BOTTOM + 2, 13) - block(49, 76, -21.5, 31.5, z, 20)   # tray for the 5 V converter
+    f += block(-85.3, -67.7, 34.2, 61.8, Z_BOTTOM + 2, 13) - block(-83.7, -69.3, 35.8, 60.2, z, 20)   # tray for the LED driver
+    x, y = X_BUTTON, Y_BUTTON                                         # holds the board of the button against the shell
+    f += block(x + 0.1, x + 5.5, y - 6.2, y + 6.2, Z_BOTTOM + 2, Z_BUTTON - 8.3)
+    for side in (-1, 1):
+        f += block(x + 1.8, x + 5.5, *sorted((y + side * 4.0, y + side * 6.1)), 12, Z_BUTTON + 5)
     f -= block(40, 90, -4, 14, z, 20)
     f += block(-70, -47.6, -11, 11, Z_BOTTOM + 2, 12) - block(-68.4, -49, -9.6, 9.6, z, 20)   # tray for the wire connectors
+    for h in HOOKS:                                                    # last: the cuts above would saw them off
+        f += hook(*h)
     return f
 
 
@@ -247,7 +266,7 @@ HOOKS = [
     ((20, BOARD[1] - 26.1), (0, -1), Z_BOARDS + 3.2, 8), ((50, BOARD[1] - 26.1), (0, -1), Z_BOARDS + 3.2, 8),
     ((10.8, BOARD[1] + 26.1), (0, 1), Z_BOARDS + 3.2, 8), ((72.2, BOARD[1] + 26.1), (0, 1), Z_BOARDS + 3.2, 7),
     ((ADAPTER[0], ADAPTER[1] - 21), (0, -1), Z_BOARDS + 3.6, 8), ((ADAPTER[0], ADAPTER[1] + 21), (0, 1), Z_BOARDS + 3.6, 8),
-    ((49.3, 5), (-1, 0), 24.0, 8), ((75.6, 5), (1, 0), 24.0, 8),      # 5 V converter
+    ((49.2, 5), (-1, 0), 24.0, 8), ((75.8, 5), (1, 0), 24.0, 8),      # 5 V converter
 ]
 
 
@@ -259,34 +278,59 @@ def hook(edge, out, top, width):
     return plane.location * extrude(p, width / 2, both=True)
 
 
-SPEAKER_SCREWS = [(SPEAKER[0] + s * 30.5 * math.sqrt(0.5), SPEAKER[1] - s * 30.5 * math.sqrt(0.5)) for s in (-1, 1)]
+SPEAKER_SCREWS = [(SPEAKER[0] + s * 30 * math.sqrt(0.5), SPEAKER[1] - s * 30 * math.sqrt(0.5)) for s in (-1, 1)]
 
 
 def speaker_ring():
-    """Presses the speaker frame onto the bottom plate."""
-    z = Z_BOTTOM + 6.1
-    b = cyl_z(28.8, z, z + 2.8, *SPEAKER)
+    """Presses the two lugs of the speaker onto the bottom plate, around its rim."""
+    z = Z_BOTTOM + 5.4
+    b = cyl_z(29.2, z, z + 2.5, *SPEAKER)
     for x, y in SPEAKER_SCREWS:
-        b += cyl_z(3.6, z, z + 2.8, x, y)
-    b -= cyl_z(24.9, 0, 40, *SPEAKER)
+        b += cyl_z(3.6, z, z + 2.5, x, y)
+    b -= cyl_z(26.7, 0, 40, *SPEAKER)
     b -= cyl_z(5.3, 0, 40, *FEET[0])                                  # the corner post of the shell
     for x, y in SPEAKER_SCREWS:
         b -= cyl_z(1.7, 0, 40, x, y)
     return b
 
 
+def feet():
+    """Printed: they snap into the bottom plate over its 4 screws and hide them. Under each, 1 mm of room for a disc of rubber."""
+    z = Z_BOTTOM
+    foot = Pos(0, 0, 0.6) * Cylinder(8, z - 0.6, align=BOTTOM) + Cone(7.4, 8, 0.6, align=BOTTOM)
+    foot -= cyl_z(6, -1, 1) + cyl_z(5.6, 2.6, 10)                     # room for the fingers to bend
+    fingers = cyl_z(5.0, 2.5, z + 1.6) + cyl_z(5.15, z + 0.8, z + 1.3)
+    fingers += Pos(0, 0, z + 0.5) * Cone(5.0, 5.3, 0.3, align=BOTTOM) + cyl_z(5.3, z + 0.8, z + 1.1) + Pos(0, 0, z + 1.1) * Cone(5.3, 4.8, 0.5, align=BOTTOM)
+    fingers -= cyl_z(3.8, 2.5, 10) + block(-7, 7, -0.7, 0.7, 2.6, 10) + block(-0.7, 0.7, -7, 7, 2.6, 10)
+    foot += fingers
+    return Compound(children=[Pos(x, y, 0) * foot for x, y in FEET])
+
+
+Z_FOOT_SCREW = Z_BOTTOM + 1.8                                         # under the heads of the 4 screws of the bottom plate
+
+
+def insert_test():
+    """Four posts like those of the base, to practise the heat-set inserts on."""
+    b = block(-25, 25, -7, 7, 0, 3)
+    for x in (-18, -6, 6, 18):
+        b += cyl_z(4.2, 2, 11, x)
+        b -= cyl_z(R_INSERT, 4, 12, x)
+    return b
+
+
 def yaw_cradle():
     """Hangs under the deck and clamps the yaw servo from below."""
     z = Z_THRUST - FACE_LEFT
-    b = block(-S_FRONT - 3.2, S_REAR + 3.2, -S_WIDTH / 2 - 3.2, S_WIDTH / 2 + 3.2, z - 18.6, Z_THRUST - 3.1)
+    b = block(-S_FRONT - 3.2, S_REAR + 4.6, -S_WIDTH / 2 - 3.2, S_WIDTH / 2 + 3.2, z - 18.6, Z_THRUST - 3.1)
     b += block(-47, 48, -16.6, 16.6, Z_THRUST - 7, Z_THRUST - 3.1)
+    b += block(35, 48, -18.5, 18.5, Z_THRUST - 14, Z_THRUST - 3.1) - block(S_REAR + 4.6, 50, -15.6, 15.6, 0, Z_THRUST - 7)   # gussets: the ears bent
     b -= block(-S_FRONT - GAP, S_REAR + GAP, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP, z - 16.5, 60)
     b -= cyl_z(11, 0, 60) + block(4, S_REAR - 4, -9.6, 9.6, 0, 60)
-    b -= block(S_REAR - 12, S_REAR + 10, -8, 8, 0, Z_THRUST - 9)           # servo cable passage
+    b -= block(S_REAR - 12, S_REAR + 10, -8, 8, 0, Z_THRUST - 17)          # servo cable passage
     # The cable turns with the turntable around the rear side: nothing above z = 29.5 there.
     b -= block(-60, 14, S_WIDTH / 2 + GAP, 30, 29.5, 60) + block(-60, 14, -30, -S_WIDTH / 2 - GAP, 29.5, 60) + block(-60, -S_FRONT - GAP, -30, 30, 29.5, 60)
     for s in (-1, 1):
-        b += block(-47, -12, min(s * 10, s * 16.6), max(s * 10, s * 16.6), 23.5, 29.5) + block(-47, -37, min(s * 7.4, s * 16.6), max(s * 7.4, s * 16.6), 23.5, Z_THRUST - 3.1)
+        b += block(-47, -12, min(s * 10.8, s * 18.6), max(s * 10.8, s * 18.6), 20.5, 29.5) + block(-48.5, -37, min(s * 7.4, s * 18.6), max(s * 7.4, s * 18.6), 20.5, Z_THRUST - 3.1)
         b -= cyl_z(3.2, 0, Z_THRUST - 8, -42, s * 12)
     for x in (-42, 43):
         for y in (-12, 12):
@@ -349,7 +393,7 @@ def cable(yaw=0.0):
 
 
 # --- Lower arm: one piece (frame: shoulder, +X towards the elbow) ----------------------------
-HUB_GRIP, NECK_GRIP = 7.6, 3.4        # plastic under the screw heads: leaves 2.4 mm of M3 × 10 and M3 × 6 in the horns
+HUB_GRIP, NECK_GRIP = 7.9, 3.4        # plastic under the screw heads: leaves 2.1 mm of M3 × 10 and 2.6 mm of M3 × 6 in the horns
 T_FLANGE, R_FLANGE, SQUARE = 1.5, 13.5, 21.0
 H_SQUARE = 2.9                        # the squares carry all the torque: at 1.6 mm they were the weak point of the arm
 ARM_BODY = (25.0, 87.0)
@@ -386,6 +430,11 @@ def hub(side=1):
     y1 = Y_CHEEK + T_CHEEK
     m = cyl_y(R_FLANGE, y1 - T_FLANGE, y1)
     m += Pos(0, y1 - T_FLANGE + 0.01, 0) * Rot(90, 0, 0) * extrude(RectangleRounded(SQUARE, SQUARE, 4), H_SQUARE)
+    # Ribs to crush, two on each side of the square: 0.1 mm of play here would be 2 mm at the end of the arm
+    for k in (-6, 6):
+        for sign in (-1, 1):
+            r = SQUARE / 2 - 0.4
+            m += cyl_y(0.5, y1 - T_FLANGE - H_SQUARE + 0.6, y1 - T_FLANGE, k, sign * r) + cyl_y(0.5, y1 - T_FLANGE - H_SQUARE + 0.6, y1 - T_FLANGE, sign * r, k)
     m += cyl_y(RI - 0.06, (FACE_LEFT if side > 0 else FACE) + 0.05, y1 - 2)
     for x, z in bolt_circle(phase=45):
         m -= cyl_y(1.7, 0, 60, x, z) + cyl_y(3.1, (FACE_LEFT if side > 0 else FACE) + HUB_GRIP, 60, x, z)
@@ -396,7 +445,7 @@ def hub(side=1):
 # --- Upper arm (frame: elbow, +X towards the wrist) ----------------------------------------
 WRIST_END = 13.3                     # the arm stops this far from the wrist axis, just behind the legs of the fork (radius 12.5)
 X_END = L_UPPER - WRIST_END
-R_NOSE, Y_NOSE = 20.3, 17.7           # the fork leaves 22 mm above the axis and 18.5 mm on each side
+R_NOSE, Y_NOSE = 20.3, 18.1           # the fork leaves 22 mm above the axis and 18.5 mm on each side
 NOSE_PEGS = [(y, z) for y in (-11, 11) for z in (-16.6, 16.6)]
 
 
@@ -411,7 +460,7 @@ def upper_arm():
     b -= block(X_END - 0.6, X_END + 1, -40, -18.4, 13, 40) + block(X_END - 0.6, X_END + 1, 18.4, 40, 13, 40)   # the legs keep 5 degrees of margin past the limit
     b -= servo_pocket("front") + bearing_bores()
     b += crush_ribs()
-    b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (servo_pocket("front") + servo_screws() + block(11, 16.3, WIRE_FLOOR, 0, -9.6, 9.6))
+    b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (wrist_pocket() + servo_screws())
     for y, z in NOSE_PEGS:
         b -= cyl_x(2.05, X_END - 9, X_END + 1, y, z)
     b -= block(34, 66, -9, 9, -9, 9) + block(34, L_UPPER - 34, WIRE_FLOOR, 9, -7, 7)   # wires join between the servos
@@ -435,7 +484,8 @@ def wrist_cap():
     c &= block(-WRIST_END + 0.1, 40, -40, 40, -40, 40)
     c = soften(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_NOSE) < 0.01 and e.center().X > -WRIST_END + 0.2 and abs(e.center().Z) + e.center().X > 10], (1.2, 0.8, 0.5))
     c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
-    c -= cyl_y(10.3, -40, 40) + block(-60, 0, -40, 40, -10.3, 10.3)    # the horns
+    c -= cyl_y(10.3, -40, 40)                                         # the horns, fitted from the sides
+    c -= block(-60, 0, -40, 17.4, -3.4, 3.4)                          # the ends of the shaft pass here
     for y, z in NOSE_PEGS:
         c += cyl_x(1.97, -WRIST_END - 8, -WRIST_END + 2, y, z)
     return Pos(L_UPPER, 0, 0) * c
@@ -472,8 +522,9 @@ Y_NECK = 25.2
 PROFILE = [(-47, 27.0), (0, 30.2), (25, 33.6), (60, 62.6), (85, 81.0)]
 SLOPES = [(1, 0.05), (1, 0.55)]     # at the rear and at the rim
 X_SEAM, T_HEAD = 14.0, 2.4
+X_BULKHEAD = X_SEAM + 4.4         # the shade hangs from 2 screws here: 2.4 mm was too weak to lift the lamp by the rim
 PLATE_SCREW_ANGLES = (90, 210, 330)
-PLATE_SCREW_RADIUS = 43.0             # between the LED ring and the centre disc, away from the outer skin
+PLATE_SCREW_RADIUS = 42.0             # between the LED ring and the centre disc, away from the outer skin
 
 
 def head_solid(e=0.0):
@@ -505,7 +556,7 @@ def head_rear():
     n += cradle & inner
     for y in (-22.5, 22.5):
         n += (cyl_x(4.2, -10, 14, y, z) + block(-10, 14, min(y, y * 1.25), max(y, y * 1.25), z - 4.2, z + 4.2)) & inner
-        n -= cyl_x(2.1, 5, 20, y, z)
+        n -= cyl_x(R_INSERT, 5, 20, y, z)
     n -= cyl_z(12.8, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
     n -= block(0, 20, -12.8, 12.8, 20, z - 17)                        # the horn goes in from the front
     return n
@@ -513,6 +564,7 @@ def head_rear():
 
 # The 32 LEDs are 10 mm apart: the diffuser needs almost as much distance to hide them.
 X_DIFF, R_DIFF = 74.4, (41.0, 59.6)
+R_RING = (44.5, 52.0)               # LED ring
 H_DIFF, T_DIFF = 7.5, 1.6         # dome height, ring thickness
 X_CAMERA = 59.1                  # front face of the camera board
 
@@ -522,7 +574,7 @@ def lampshade():
     a = (head_solid() - head_solid(T_HEAD)) & front
     inner = head_solid(T_HEAD / 2)                                   # nothing inside may show through the outer skin
     disc = lambda r, x0, x1: cyl_x(r, x0, x1, 0, Z_HEAD)               # noqa: E731
-    a += (disc(40, X_SEAM, 16.4) & inner) - disc(17, 0, 30)           # bulkhead: closes the rear shell and holds the servo
+    a += (disc(40, X_SEAM, X_BULKHEAD) & inner) - disc(17, 0, 30)           # bulkhead: closes the rear shell and holds the servo
     a += disc(27.2, 11.6, 14.1) - disc(25.6, 0, 30)
     for y in (-11.4, 11.4):
         a += block(S_FRONT + 0.3, 14.2, y - 1.2, y + 1.2, Z_HEAD - 14, Z_HEAD + 14)
@@ -544,7 +596,7 @@ def lampshade():
 def light_plate():
     """Printed in white: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light."""
     p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -7.6, 7.6, Z_HEAD - 7.6, Z_HEAD + 7.6)
-    p += cyl_x(46.9, 62.3, 64.4, 0, Z_HEAD) - cyl_x(45.3, 0, 90, 0, Z_HEAD)
+    p += cyl_x(R_RING[1] + 1.8, 62.3, 64.4, 0, Z_HEAD) - cyl_x(R_RING[1] + 0.3, 0, 90, 0, Z_HEAD)       # centres the ring by its rim
     p += cyl_x(R_DIFF[0] - 2.1, 62.3, 67, 0, Z_HEAD) - cyl_x(R_DIFF[0] - 3.8, 0, 90, 0, Z_HEAD)
     for y in (-14, 14):                                               # 28 × 28 camera holes
         for z in (-14, 14):
@@ -552,7 +604,7 @@ def light_plate():
             p -= cyl_x(0.85, 50, 61.9, y, Z_HEAD + z)
     for t in map(math.radians, PLATE_SCREW_ANGLES):
         p -= cyl_x(1.3, 50, 70, PLATE_SCREW_RADIUS * math.cos(t), Z_HEAD + PLATE_SCREW_RADIUS * math.sin(t))
-    return p - block(50, 70, -6, 6, Z_HEAD - 56.5, Z_HEAD - 49)
+    return p - block(50, 70, -6, 6, Z_HEAD - 55, Z_HEAD - 45.5)
 
 
 def revolved(points):
@@ -597,6 +649,13 @@ def servo():
     return Pos(25.5, 9.125, 0) * load("servo_st3215")
 
 
+def led_ring():
+    """32 × WS2812B, 104 mm outside and 89 to 90 mm inside: the size that most European shops stock."""
+    ring = cyl_x(R_RING[1], 62.45, 64.05, 0, Z_HEAD) - cyl_x(R_RING[0], 0, 90, 0, Z_HEAD)
+    r = sum(R_RING) / 2
+    return Compound(children=[ring, *[Pos(64.9, 0, Z_HEAD) * Rot(k * 11.25, 0, 0) * Pos(0, 0, r) * Box(1.6, 5, 5) for k in range(32)]])
+
+
 def camera():
     x = X_CAMERA
     c = block(x - 1.6, x, -19, 19, Z_HEAD - 19, Z_HEAD + 19)
@@ -606,7 +665,25 @@ def camera():
 def speaker():
     x, y = SPEAKER
     z = Z_BOTTOM + 3
-    return cyl_z(R_SPEAKER, z, z + 3, x, y) + Pos(x, y, z + 2.9) * Cone(24.5, 13, 15.2, align=BOTTOM) + cyl_z(16, z + 17.5, z + 31.5, x, y)
+    lugs = Pos(x, y, z + 1.9) * Rot(0, 0, -45) * Box(68, 8, 0.8)
+    for a, b in SPEAKER_SCREWS:
+        lugs -= cyl_z(2.1, 0, 40, a, b)
+    return (cyl_z(25, z, z + 1.6, x, y) + cyl_z(R_SPEAKER, z + 1.5, z + 4.2, x, y) + lugs                 # FRS 5 XTS data sheet
+            + Pos(x, y, z + 4.1) * Cone(24.5, 17, 16, align=BOTTOM) + cyl_z(22.5, z + 19, z + 35, x, y))
+
+
+def dc_jack():
+    """5.5 × 2.1 panel jack: threaded front, collar behind the wall. Sizes estimated from photos."""
+    j = cyl_x(4, -96.5, -89.9, 0, 30) - cyl_x(2.9, -97, -88, 0, 30) + cyl_x(1.05, -95, -89.9, 0, 30)
+    j += cyl_x(5.5, -90, -88.5, 0, 30) + cyl_x(4.7, -88.6, -79.5, 0, 30)
+    return j + block(-79.6, -74, -1.5, 1.5, 33, 33.5) + block(-79.6, -74, -1.5, 1.5, 28.9, 29.4)
+
+
+def button():
+    """6 × 6 × 10 mm tactile switch on a 14 × 16 mm piece of perfboard; the stem sticks out by 1 mm."""
+    x, y, z = X_BUTTON, Y_BUTTON, Z_BUTTON
+    b = block(x, x + 1.6, y - 7, y + 7, z - 8, z + 8) + block(x - 3.5, x + 0.1, y - 3, y + 3, z - 3, z + 3)
+    return b + cyl_x(1.75, x - 10, x - 3.4, y, z)
 
 
 SIDES = (("left", 1), ("right", -1))
@@ -615,7 +692,9 @@ SIDES = (("left", 1), ("right", -1))
 def parts():
     """name -> (frame, material, shape). Materials: see blender/scene.py."""
     import fittings
-    dc = load("dc_jack")
+    wrist = Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * servo()
+    horns = sorted((x for x in wrist.solids() if abs(x.center().Y) > 14 and x.volume < 800), key=lambda x: -x.center().Y)
+    assert len(horns) == 2
     adapter = load("servo_adapter")
     q = adapter.bounding_box().center()
     adapter = Pos(10.5, -62.5, Z_BOARDS + 1.6) * Rot(180, 0, 90) * Pos(-q.X, -q.Y, -48.68) * adapter
@@ -625,10 +704,6 @@ def parts():
     board = Pos(*BOARD, 0) * Rot(0, 0, 180) * Pos(42.55, 57, 0) * Pos(-42.5 - 80.25, -58 + 69.6, Z_BOARDS + 1.6) * board   # USB-C towards the middle
     mics = Plane((X_MICS, 0, Z_MICS), x_dir=(0, -1, 0), z_dir=(-1, 0, 0)).location * Pos(-112.02, 147.65, 0) * load("respeaker_flex_mics")
     ballast = [block(x0, x1, cy - 20, cy + 20, Z_BOTTOM + 3, Z_BOTTOM + 11) for x0, x1, cy in BALLAST]
-    feet = [cyl_z(8, 0, Z_BOTTOM, x, y) - cyl_z(1.8, -1, 9, x, y) - cyl_z(3.4, -1, 2.5, x, y) for x, y in FEET]
-    an = load("led_ring_32")
-    c = an.bounding_box().center()
-    ring = Pos(64.2, 0, Z_HEAD) * Rot(0, 3.04, 0) * Rot(0, 0, -0.78) * Pos(-c.X, -c.Y, -c.Z) * an
     r1 = Pos(16, 21.3, -96) * Pos(-16, 0, 0) * load("bearing_6804")
     q = r1.bounding_box().center()
     bearing = lambda x, y, z: Pos(x - q.X, y - q.Y, z - q.Z) * r1        # noqa: E731
@@ -638,6 +713,7 @@ def parts():
         "base_shell": ("base", "shell", base_shell()),
         "bottom_plate": ("base", "dark", bottom_plate()),
         "speaker_ring": ("base", "dark", speaker_ring()),
+        "feet": ("base", "dark", feet()),
         "yaw_cradle": ("base", "dark", yaw_cradle()),
         "column": ("yaw", "shell", column()),
         "column_cap": ("yaw", "shell", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * heel()),
@@ -663,7 +739,9 @@ def parts():
         "x_servo_yaw": ("base", "servo", Pos(0, 0, Z_THRUST - FACE_LEFT) * Rot(90, 0, 0) * sv),
         "x_servo_shoulder": ("yaw", "servo", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * sv),
         "x_servo_elbow": ("elbow", "servo", sv),
-        "x_servo_wrist": ("elbow", "servo", Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * sv),
+        "x_servo_wrist": ("elbow", "servo", Compound(children=[x for x in wrist.solids() if x not in horns])),
+        "x_servo_wrist_horn_left": ("elbow", "servo", horns[0]),
+        "x_servo_wrist_horn_right": ("elbow", "servo", horns[1]),
         "x_servo_roll": ("roll", "servo", Pos(0, 0, Z_HEAD) * Rot(-90, 0, 0) * Rot(0, 0, 180) * Rot(0, 0, 0) * sv),
         "x_thrust_bearing": ("base", "steel", Pos(0, 0, Z_THRUST - 49.67) * load("thrust_bearing_axk4565")),
         "x_bearing_shoulder_left": ("yaw", "steel", bearing(0, yb, SHOULDER[1])),
@@ -674,13 +752,13 @@ def parts():
         "x_respeaker_board": ("base", "pcb", board),
         "x_respeaker_mics": ("base", "pcb", mics),
         "x_servo_adapter": ("base", "pcb_blue", adapter),
-        "x_buck_5v": ("base", "pcb", block(49.3, 75.6, -20.5, 30.5, 10, 24)),
+        "x_buck_5v": ("base", "pcb", block(49.25, 75.75, -21, 31, 10, 24)),
         "x_speaker": ("base", "speaker", speaker()),
-        "x_dc_jack": ("base", "dark", Pos(-BASE / 2 + 86.05, 0, 30 - 24.23) * dc),
-        "x_privacy_switch": ("base", "dark", cyl_x(3, -98, -76, -18, 30)),
+        "x_dc_jack": ("base", "dark", dc_jack()),
+        "x_dc_jack_nut": ("base", "steel", cyl_x(5.5, -95, -93.02, 0, 30) - cyl_x(4.02, -96, -90, 0, 30)),
+        "x_button": ("base", "dark", button()),
         "x_ballast": ("base", "steel", Compound(children=ballast)),
-        "x_feet": ("base", "rubber", Compound(children=feet)),
-        "x_led_ring": ("roll", "led", ring),
+        "x_led_ring": ("roll", "led", led_ring()),
         "x_camera": ("roll", "camera", camera()),
         **fittings.plugs(), **fittings.wires(), **fittings.screws(),
     }

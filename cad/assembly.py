@@ -58,8 +58,9 @@ def sequence():
     s.add("base_shell", "base")
     s.add("x_respeaker_mics", "base", (-25, 0, -80), (-25, 0, 0))
     s.add("x_screws_mics", "base", (-40, 0, -80), (-40, 0, 0))
-    s.add("x_privacy_switch", "base", (-50, 0, 0))
-    s.add("x_dc_jack", "base", (-50, 0, 0))                          # from outside, its nut goes on inside
+    s.add("x_button", "base", (30, 0, -80), (30, 0, 0))
+    s.add("x_dc_jack", "base", (30, 0, -80), (30, 0, 0))
+    s.add("x_dc_jack_nut", "base", (-40, 0, 0))
     s.step("Base servo", "Plug its cable in before closing: the plug faces down.")
     s.add("yaw_cradle", "base", (0, 0, -140), bench=PLATE)
     s.add("x_servo_yaw", "base", (0, 0, 60), bench=PLATE)
@@ -89,6 +90,8 @@ def sequence():
     s.add("x_screws_wrist_servo_left", "elbow", (0, 40, 0), bench=ARM)
     s.add("x_screws_wrist_servo_right", "elbow", (0, -40, 0), bench=ARM)
     s.add("wrist_cap", "elbow", (60, 0, 0), bench=ARM)
+    s.add("x_servo_wrist_horn_left", "elbow", (0, 40, 0), bench=ARM)
+    s.add("x_servo_wrist_horn_right", "elbow", (0, -40, 0), bench=ARM)
     s.add("x_bearing_elbow_left", "elbow", (0, 50, 0), bench=ARM)
     s.add("x_bearing_elbow_right", "elbow", (0, -50, 0), bench=ARM)
     s.step("Neck and head servo", "Screw the neck to the servo from below, then slide both into the rear shell.")
@@ -138,10 +141,10 @@ def sequence():
     s.add("x_plug_adapter x_plug_gpio", "base", (0, 0, 40), bench=PLATE)
     for w in ("12v", "5v", "harness", "led_supply", "usb", "audio", "yaw"):
         s.add(f"x_wire_{w}", "base", bench=PLATE)
-    s.step("Close the base", "Four screws, through the rubber feet.")
+    s.step("Close the base", "Four screws, then the feet snap over them.")
     s.dock(PLATE, None, "base")
-    s.add("x_feet", "base", (0, 0, -40))
     s.add("x_screws_bottom", "base", (0, 0, -60))
+    s.add("feet", "base", (0, 0, -40))
     return s
 
 
@@ -151,7 +154,7 @@ MEANT = [("x_ballast", "bottom_plate"),       # pushes the tongue up
 
 
 # mm before the end where a board pushes the hooks aside: its thickness plus the head of the hook
-CLIPPED = {"x_raspberry_pi_5": 3.5, "x_servo_adapter": 3.5, "x_respeaker_board": 3.5, "x_buck_5v": 17}
+CLIPPED = {"x_raspberry_pi_5": 3.5, "x_servo_adapter": 3.5, "x_respeaker_board": 3.5, "x_buck_5v": 17, "feet": 2.5}
 
 
 def soft(n):

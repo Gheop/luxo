@@ -46,7 +46,7 @@ def check(name):
         if threaded.startswith("horn") or threaded == "x_servo_wrist":
             continue                                                  # threads in the servo: length checked in lamp.py
         target = [part(threaded)]
-        outer = 2.1 if "insert" in size else r                        # an insert is Ø 4.2 and holds by its outside
+        outer = l.R_INSERT if "insert" in size else r                 # an insert holds by its outside
         # Slice along the screw: a slice bites when plastic surrounds the thread (or the insert).
         n, step = 0, 0.5
         for i in range(int(length / step)):

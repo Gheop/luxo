@@ -50,6 +50,11 @@ if __name__ == "__main__":
         (STL / "test").mkdir(exist_ok=True)
         corner = parts["base_shell"][2] & lamp.block(-94, -38, 38, 94, 14, 60)
         export_stl(Rot(180, 0, 0) * corner, STL / "test" / "vent_corner.stl", tolerance=0.02, angular_tolerance=0.1)
+        export_stl(lamp.insert_test(), STL / "test" / "insert_test.stl", tolerance=0.02, angular_tolerance=0.1)
+    for n in chosen:                                                  # a floating piece would print as a loose crumb
+        pieces = {"feet": 4}.get(n, 2 if n.startswith(("caps_shoulder", "caps_upper_arm")) else 1)
+        if not n.startswith("x_") and len(parts[n][2].solids()) != pieces:
+            sys.exit(f"{n}: {len(parts[n][2].solids())} separate pieces instead of {pieces}")
     for n in chosen:
         export_brep(Compound(parts[n][2].wrapped), CACHE / f"{n}.brep")
     index = {n: {"frame": r, "material": m, "volume_cm3": round(f.volume / 1000, 2)} for n, (r, m, f) in parts.items()}
