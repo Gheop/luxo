@@ -1,0 +1,9 @@
+[project]
+name = "luxo-cao"
+version = "0.1.0"
+description = "Maquette cotée de la lampe"
+requires-python = ">=3.12,<3.13"
+dependencies = ["build123d==0.15.0"]
+
+[tool.uv]
+package = false
