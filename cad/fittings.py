@@ -108,9 +108,9 @@ SIZES = {"M2": (1.0, 0.76, 1.9, 1.5), "M2.5": (1.25, 0.95, 2.3, 1.7), "M3": (1.5
 
 def joints():
     """name -> (frame, size, length, clamped part, threaded part, bite needed (mm), [(point under the head, direction)])."""
-    zh, z0 = l.Z_HEAD, l.Z_THRUST - l.FACE_LEFT
+    zh = l.Z_HEAD
     x, y, z = Vector(1, 0, 0), Vector(0, 1, 0), Vector(0, 0, 1)
-    circle45, yc = l.bolt_circle(phase=45), l.Y_CHEEK + l.T_CHEEK
+    circle45 = l.bolt_circle(phase=45)
     j = {
         "bottom": ("base", "M3 insert", 8, "bottom_plate", "base_shell", 5, [(Vector(a, b, l.Z_BOTTOM + 1.6), z) for a in (-75, 75) for b in (-75, 75)]),
         "cradle": ("base", "M3 insert", 10, "yaw_cradle", "base_shell", 5, [(Vector(a, b, l.Z_THRUST - (8 if a < 0 else 7)), z) for a in (-42, 43) for b in (-12, 12)]),
@@ -130,7 +130,6 @@ def joints():
         "wrist_servo": ("elbow", "M2", 8, "upper_arm", "x_servo_wrist", 2.5, [(Vector(l.L_UPPER - a, s * l.M2_SEAT, b), -s * y) for s, a in ((1, 29.0), (-1, 32.75)) for b in (-10.2, 10.2)]),
         "speaker": ("base", "M3", 5, "x_speaker", "base_shell", 3, [(Vector(l.SPEAKER[0] + 30 * math.cos(t), l.SPEAKER[1] + 30 * math.sin(t), l.Z_DECK - l.T_BASE - 3.0), z) for t in (math.pi / 4, 5 * math.pi / 4)]),
     }
-    assert z0
     return j
 
 

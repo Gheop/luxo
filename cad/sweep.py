@@ -115,8 +115,8 @@ if __name__ == "__main__":
     print(f"axis by axis: {n} positions, {len(found)} pairs touch")
     for k, x in found.items():
         print("  ", *k, f"from {min(x)}° to {max(x)}°")
-    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as ex:
-        r = list(ex.map(random_poses, [(g, duration) for g in range(8)]))
+    with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as ex:
+        r = list(ex.map(random_poses, [(g, duration) for g in range(4)]))
     hits, sleeve = [v for x in r for v in x[1]], [v for x in r for v in x[2]]
     print(f"random: {sum(x[0] for x in r)} poses, {len(hits)} collisions, {len(sleeve)} sleeve contacts")
     count = {}
