@@ -24,12 +24,14 @@ input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:#10252e;padding:4px 10px;border-radius:7px;font-size:14px;transform:translate(14px,-120%);display:none;max-width:240px}
 #eye{position:fixed;border:2px solid var(--ink);border-radius:4px;pointer-events:none;display:none}
 #eye span{position:absolute;left:0;bottom:100%;font-size:14px;padding:2px 0}
+#caption{position:fixed;left:24px;bottom:24px;max-width:min(46ch,calc(100vw - 400px));display:none;pointer-events:none}#caption b{display:block;font-size:24px;line-height:1.2}#caption span{color:var(--soft)}
 #status{position:fixed;left:24px;bottom:24px;font-size:16px;color:var(--ball)}
-@media(max-width:760px){aside{top:54%;width:auto;left:0;padding:14px 16px 28px}h1{font-size:32px}header{left:16px;top:12px}header p{font-size:14px}}
+@media(max-width:760px){aside{top:54%;width:auto;left:0;padding:14px 16px 28px}h1{font-size:32px}header{left:16px;top:12px}header p{font-size:14px}#caption{left:16px;right:16px;bottom:calc(46% + 12px);max-width:none}#caption b{font-size:19px}#caption span{font-size:14px}}
 </style></head><body>
 <div id="view"></div>
 <header><h1>Luxo</h1><p>Grab the ball and throw it: the lamp keeps an eye on it.</p></header>
 <div id="eye"><span>What its camera sees</span></div><div id="tip"></div>
+<div id="caption" aria-live="polite"><b></b><span></span></div>
 <div id="status" role="status">Loading the lamp…</div>
 <aside>
 <h2>Gestures</h2><div class="g" id="gestures"></div>
@@ -38,6 +40,9 @@ input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
 <h2>Mechanics</h2>
 <label for="veil">See-through<input type="range" id="veil" min="0" max="100" value="0"><output></output></label>
 <div class="g d"><button id="b-xray" aria-pressed="false">Look inside</button><button id="b-eye" aria-pressed="false">Camera view</button></div>
+<h2>Assembly</h2>
+<div class="g d"><button id="b-build">Build the lamp</button><button id="b-done" disabled>Back to the lamp</button><button id="b-prev" disabled>Previous step</button><button id="b-next" disabled>Next step</button></div>
+<label for="progress">Progress<input type="range" id="progress" min="0" max="1000" value="1000" disabled><output></output></label>
 <h2>Plastic colour</h2><div class="g d" id="colours"></div>
 <h2>Light</h2>
 <div class="g d" id="modes"></div>
@@ -70,8 +75,7 @@ const AXIS_NAMES = { yaw: 'Base', shoulder: 'Shoulder', elbow: 'Elbow', wrist: '
 const POSES = { 'Follow the ball': null, 'Stand': [0, 0, 0, 0, 0], 'Light the desk': [0, 12, 14, 42, 0], 'Sleep': [0, -22, 45, 15, 0], 'Stand tall': [0, 44, -92, 58, 0] };
 const PARTS = { base_shell: "Base shell",
   bottom_plate: "Bottom plate",
-  pi_tray: "Raspberry Pi tray",
-  audio_tray: "Audio and servo tray",
+  speaker_ring: "Speaker ring",
   yaw_cradle: "Base servo cradle",
   column: "Column and turntable, one piece",
   column_cap: "Column cap",
@@ -106,12 +110,25 @@ const PARTS = { base_shell: "Base shell",
   x_buck_5v: "12 V to 5 V converter",
   x_speaker: "Visaton FRS 5 speaker",
   x_dc_jack: "12 V jack",
-  x_power_switch: "Power switch",
   x_privacy_switch: "Microphone and camera cut-off",
   x_ballast: "Steel ballast",
   x_feet: "Feet",
   x_led_ring: "32-LED ring",
-  x_camera: "Wide-angle camera" };
+  x_camera: "Wide-angle camera",
+  x_plug_usb: "USB plugs",
+  x_plug_gpio: "Raspberry Pi power, on the GPIO pins",
+  x_plug_adapter: "Servo bus plugs",
+  x_wire_connectors: "12 V and ground splitters",
+  x_level_shifter: "3.3 V to 5 V level shifter for the LEDs",
+  x_wire_12v: "12 V wires",
+  x_wire_5v: "5 V wires",
+  x_wire_usb: "USB cables",
+  x_wire_led: "LED wires",
+  x_wire_led_supply: "LED power and data wires",
+  x_wire_camera: "Camera cable",
+  x_wire_audio: "Speaker wires, microphone ribbon and cut-off wires" };
+const KINDS = [['caps_', 'Cap that hides the screws'], ['x_screws_', 'Screws'], ['x_plug_', 'Servo plugs'], ['x_wire_', 'Servo bus wires']];
+const partName = n => PARTS[n] ?? KINDS.find(([k]) => n?.startsWith(k))?.[1];
 
 // --- Scene ------------------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -145,8 +162,8 @@ composer.addPass(new RenderPass(scene, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
 
 // --- Loading ---------------------------------------------------------------------------------
-const [mech, gestures, glb] = await Promise.all([
-  fetch('mechanics.json').then(r => r.json()), fetch('gestures.json').then(r => r.json()),
+const [mech, gestures, assembly, glb] = await Promise.all([
+  fetch('mechanics.json').then(r => r.json()), fetch('gestures.json').then(r => r.json()), fetch('assembly.json').then(r => r.json()),
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('lamp.glb', e => { $('status').textContent = `Loading the lamp: ${(e.loaded / 1e6).toFixed(1)} MB`; }),
 ]).catch(e => { $('status').textContent = 'The lamp could not be loaded. Reload the page.'; throw e; });
 $('status').remove();
@@ -155,7 +172,7 @@ const frames = { base: glb.scene.getObjectByName('lamp') ?? glb.scene }; for (co
 const partial = [...new Set(mech.cable.map(c => c[0]).filter(r => r.includes('*')))].map(r => { const [a, f] = r.split('*'), [parent, p, axis] = mech.joints[a], g = frames[r] = new THREE.Group(); g.position.set(...p.map(v => v * MM)); frames[parent].add(g); return [g, a, axis, +f]; });   // the sleeve wraps around the axes
 const mats = {}, solids = [];
 glb.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; mats[o.material.name] = o.material; solids.push(o);
-  let p = o; while (p && !PARTS[p.name]) p = p.parent; o.userData.part = p?.name; });
+  let p = o; while (p && !partName(p.name)) p = p.parent; o.userData.part = p?.name; });
 mats.diffuser.visible = false;   // replaced by the light ring, coloured LED by LED
 const VEILED = ['shell', 'accent', 'dark', 'diffuser', 'white'].map(n => mats[n]).filter(Boolean);
 
@@ -182,7 +199,8 @@ function followPose() {
 // --- Control: the same logic as planned for the Raspberry Pi ------------------------------------------------
 const V_MAX = 120;   // °/s, the limit chosen for the servos
 const state = { mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, light: 'Steady' };
-const pos = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0];
+const V_POSE = 90, A_POSE = 300;   // °/s and °/s²: gradual start and stop between two poses, or the lamp tips over (see cad/stability.py)
+const pos = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0], eased = [0, 0, 0, 0, 0], pace = [0, 0, 0, 0, 0];
 function clamp(p) {
   const q = AXES.map((a, i) => limit(p[i], ...mech.limits[a]));
   q[2] = limit(q[2], mech.min_shoulder_elbow - q[1], mech.max_shoulder_elbow - q[1]);
@@ -205,15 +223,69 @@ function gestureFrame(g, t) {
 }
 function control(dt) {
   const base = state.mode === 'manual' ? state.manual : POSES[state.mode] ?? lookAt({ x: ball.position.x / MM, y: -ball.position.z / MM, z: ball.position.y / MM });
+  base.forEach((g, i) => { const e = limit(g, ...mech.limits[AXES[i]]) - eased[i]; pace[i] += limit(Math.sign(e) * Math.min(V_POSE, Math.sqrt(2 * A_POSE * Math.abs(e))) - pace[i], -A_POSE * dt, A_POSE * dt); eased[i] += pace[i] * dt; });
   let extra = null; const amp = +$('amplitude').value, rate = +$('speed').value;
   if (state.gesture) { state.t += dt * rate; extra = gestureFrame(gestures.gestures[state.gesture], state.t); if (!extra) { state.gesture = null; state.rest = 0; buttons(); } }
   if (!extra && state.mode !== 'manual' && !calm) { state.rest += dt; const g = gestures.gestures.idle, d = (g.frames.length - 1) * g.step_ms / 1000; extra = gestureFrame(g, state.rest % d); }   // breathing
-  const goal = clamp(base.map((v, i) => v + (extra ? extra[i] * (state.gesture ? amp : 0.6) : 0)));
+  const goal = clamp(eased.map((v, i) => v + (extra ? extra[i] * (state.gesture ? amp : 0.6) : 0)));
   for (let i = 0; i < 5; i++) {
     const w = 13; vel[i] += (w * w * (goal[i] - pos[i]) - 2 * w * vel[i]) * dt; vel[i] = limit(vel[i], -V_MAX, V_MAX); pos[i] += vel[i] * dt;
   }
+  pose();
+}
+function pose() {
   AXES.forEach((a, i) => { const [, , axis, rest] = mech.joints[a]; frames[a].rotation[axis] = (rest + pos[i]) * RAD; });
   for (const [g, a, axis, f] of partial) g.rotation[axis] = frames[a].rotation[axis] * f;
+}
+
+// --- Assembly: replays the moves checked by cad/assembly.py --------------------------------------------------
+const build = { on: false, playing: false, t: 0, length: 0, starts: [], tracks: new Map(), veil: 0, focus: [], view: null }, LIFT = 0.2, SETTLE = 1.6;
+pose(); world.updateMatrixWorld(true);
+{ const inv = new THREE.Quaternion(), qw = world.getWorldQuaternion(new THREE.Quaternion()); let t = 0.3;
+  const track = (name, o) => { inv.identity(); if (o) o.parent.getWorldQuaternion(inv).invert().multiply(qw); return { o, home: o?.position.clone(), turn: inv.clone(), moves: [] }; };
+  for (const s of assembly.steps) { build.starts.push(t);
+    for (const m of s.moves) { const pts = m.path.map(p => new THREE.Vector3(...p).multiplyScalar(MM)), lengths = pts.slice(1).map((p, i) => p.distanceTo(pts[i])), total = lengths.reduce((a, b) => a + b, 0);
+      const d = total ? limit(total / 0.09, .7, 2) : m.parts.includes('sleeve') ? 2.5 : .5;
+      for (const p of m.parts) { if (!build.tracks.has(p)) build.tracks.set(p, p === 'sleeve' ? [track(p)] : [track(p, glb.scene.getObjectByName(p)), ...(p === 'diffuser' ? [track(p, ring)] : [])]);
+        for (const k of build.tracks.get(p)) k.moves.push({ t, d, pts, lengths, total }); }
+      t += d + .15; }
+    t += .8; }
+  build.length = t + SETTLE;
+  const middle = (n, end) => { const o = glb.scene.getObjectByName(n); return new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).add(new THREE.Vector3(...end).multiplyScalar(MM).applyQuaternion(qw)); };
+  build.focus = assembly.steps.map(s => { const box = new THREE.Box3(); for (const m of s.moves) for (const p of m.parts) if (p !== 'sleeve') box.expandByPoint(middle(p, m.path.at(-1))); return box.isEmpty() ? null : box.getCenter(new THREE.Vector3()).add(new THREE.Vector3(0, LIFT, 0)); });
+  build.focus.forEach((f, i) => { build.focus[i] = f ?? build.focus[i - 1]; }); }
+const glide = new THREE.Vector3();
+function followBuild(dt) {   // the view glides to the current step; the angle and distance stay the visitor's
+  const goal = build.t > build.length - SETTLE ? build.view.target : build.focus[stepAt()];
+  glide.copy(goal).sub(orbit.target).multiplyScalar(calm ? 1 : 1 - Math.exp(-3 * dt)); orbit.target.add(glide); cam.position.add(glide);
+}
+const along = new THREE.Vector3();
+function assemble() {   // place every part for the time build.t
+  for (const [name, list] of build.tracks) for (const { o, home, turn, moves } of list) {
+    const m = moves.findLast(m => m.t <= build.t), k = m ? limit((build.t - m.t) / m.d, 0, 1) : 0;
+    if (name === 'sleeve') { cables[0].visible = !!m; cables[0].geometry.setDrawRange(0, Math.round(160 * k) * 12 * 6); continue; }
+    o.visible = !!m; if (!m) continue;
+    let left = (k * k * (3 - 2 * k)) * m.total, i = 0; while (i < m.lengths.length - 1 && left > m.lengths[i]) left -= m.lengths[i++];
+    if (m.pts.length > 1) along.lerpVectors(m.pts[i], m.pts[i + 1], m.lengths[i] ? Math.min(1, left / m.lengths[i]) : 1); else along.copy(m.pts[0]);
+    o.position.copy(home).add(along.applyQuaternion(turn));
+  }
+  const down = limit((build.t - build.length + SETTLE) / (SETTLE - .3), 0, 1); world.position.y = LIFT * (1 - down * down * (3 - 2 * down));
+}
+const stepAt = () => Math.max(0, build.starts.findLastIndex(s => s <= build.t + 1e-6));
+let shown = -1;
+function caption() {
+  $('caption').style.display = build.on ? 'block' : 'none'; if (!build.on) { shown = -1; return; }
+  $('progress').value = build.t / build.length * 1000; const i = stepAt(); $('progress').nextElementSibling.textContent = `${i + 1}/${assembly.steps.length}`;
+  if (i !== shown) { shown = i; const s = assembly.steps[i]; $('caption').children[0].textContent = `${i + 1}. ${s.title}`; $('caption').children[1].textContent = s.note; }
+  const p = build.playing ? 'Pause' : build.t >= build.length ? 'Play again' : 'Play'; if ($('b-build').textContent !== p) $('b-build').textContent = p;
+}
+function building(on) {
+  if (on === build.on) return; build.on = on; for (const id of ['b-done', 'b-prev', 'b-next', 'progress']) $(id).disabled = !on;
+  for (const id of ['gestures', 'poses', 'axes']) for (const e of $(id).querySelectorAll('button,input')) e.disabled = on;
+  ball.visible = bloom.enabled = !on; state.gesture = null;
+  if (on) { build.t = 0; for (const a of [pos, vel, eased, pace]) a.fill(0); pose(); build.veil = $('veil').value; $('veil').value = Math.max(45, build.veil); build.view = { target: orbit.target.clone(), position: cam.position.clone() }; }
+  else { build.playing = false; build.t = build.length; assemble(); orbit.target.copy(build.view.target); cam.position.copy(build.view.position); $('veil').value = build.veil; $('progress').value = 1000; $('progress').nextElementSibling.textContent = ''; $('b-build').textContent = 'Build the lamp'; }
+  labels(); veil(); buttons(); caption();
 }
 
 // --- Light --------------------------------------------------------------------------------------
@@ -261,6 +333,11 @@ const onClick = (id, f) => $(id).addEventListener('click', e => { const v = e.ta
 onClick('gestures', g => { state.gesture = g; state.t = 0; sing(g); });
 onClick('colours', paint); onClick('modes', m => { state.light = m; }); onClick('poses', m => { state.mode = m; });
 $('b-xray').onclick = () => { $('veil').value = $('veil').value > 50 ? 0 : 94; labels(); veil(); buttons(); };
+$('b-build').onclick = () => { if (!build.on) { building(true); build.playing = true; } else { if (build.t >= build.length) build.t = 0; build.playing = !build.playing; } };
+$('b-done').onclick = () => building(false);
+$('b-prev').onclick = () => { const i = stepAt(); build.t = build.starts[build.t - build.starts[i] > 1 ? i : Math.max(0, i - 1)]; };
+$('b-next').onclick = () => { build.t = build.starts[stepAt() + 1] ?? build.length; };
+$('progress').oninput = e => { build.playing = false; build.t = e.target.value / 1000 * build.length; };
 $('b-eye').onclick = e => { const a = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', a); $('eye').style.display = a ? 'block' : 'none'; };
 $('veil').oninput = () => { veil(); buttons(); };
 AXES.forEach((a, i) => { $('x-' + a).oninput = e => { if (state.mode !== 'manual') { state.manual = pos.map(Math.round); state.mode = 'manual'; } state.manual[i] = +e.target.value; state.gesture = null; buttons(); }; });
@@ -271,11 +348,11 @@ document.querySelector('aside').addEventListener('input', labels);
 // --- Ball and labels ------------------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R_BALL), pt = new THREE.Vector3(); let held = false, last = null, tipT = 0;
 const aim = e => { const b = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); raycaster.setFromCamera(mouse, cam); };
-renderer.domElement.addEventListener('pointerdown', e => { aim(e); const s = new THREE.Sphere(ball.position, R_BALL * 1.5); if (raycaster.ray.intersectsSphere(s)) { held = true; orbit.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); last = null; vBall.set(0, 0, 0); if (state.mode === 'manual') { state.mode = 'Follow the ball'; buttons(); } } }, true);
+renderer.domElement.addEventListener('pointerdown', e => { aim(e); const s = new THREE.Sphere(ball.position, R_BALL * 1.5); if (ball.visible && raycaster.ray.intersectsSphere(s)) { held = true; orbit.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); last = null; vBall.set(0, 0, 0); if (state.mode === 'manual') { state.mode = 'Follow the ball'; buttons(); } } }, true);
 renderer.domElement.addEventListener('pointermove', e => { aim(e);
   if (held) { if (raycaster.ray.intersectPlane(plane, pt)) { const t = performance.now(); pt.x = limit(pt.x, -.6, .9); pt.z = limit(pt.z, -.8, .8); if (last) { const d = Math.max((t - last) / 1000, .004); vBall.lerp(pt.clone().sub(ball.position).divideScalar(d), .4).clampLength(0, 2.5); } rollBall(pt.clone().sub(ball.position)); last = t; } return; }
   if (e.pointerType === 'touch' || e.buttons || performance.now() - tipT < 60) return; tipT = performance.now();
-  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.label ?? PARTS[h.object.userData.part]), b = $('tip');
+  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.label ?? partName(h.object.userData.part)), b = $('tip');
   b.style.display = n ? 'block' : 'none'; if (n) { b.textContent = n; b.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; b.style.top = Math.max(e.clientY, 44) + 'px'; } });
 const release = () => { if (!held) return; held = false; orbit.enabled = true; if (performance.now() - last > 80) vBall.set(0, 0, 0); };
 renderer.domElement.addEventListener('pointerup', release); renderer.domElement.addEventListener('pointercancel', release); renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
@@ -294,7 +371,10 @@ addEventListener('resize', resize);
 let before = performance.now(), time = 0;
 function frame(t) {
   const dt = limit((t - before) / 1000, 0, .05); before = t; time += dt;
-  for (let i = 0; i < 4; i++) control(dt / 4); freeBall(dt); followPose(); lightUp(time); orbit.update();
+  if (build.on) { if (build.playing) { build.t = Math.min(build.length, build.t + dt); if (build.t >= build.length) build.playing = false; } }
+  else for (let i = 0; i < 4; i++) control(dt / 4);
+  freeBall(dt); followPose(); lightUp(time);
+  if (build.on) { assemble(); caption(); followBuild(dt); beam.visible = build.t >= build.length && +$('brightness').value > 0; } orbit.update();
   AXES.forEach((a, i) => { const e = $('x-' + a); if (document.activeElement !== e || state.mode !== 'manual') e.value = pos[i]; e.nextElementSibling.textContent = Math.round(pos[i]) + '°'; });
   composer.render(dt);
   if ($('eye').style.display === 'block') { const b = $('eye').getBoundingClientRect(); renderer.setScissorTest(true); renderer.setScissor(b.left, H - b.bottom, b.width, b.height); renderer.setViewport(b.left, H - b.bottom, b.width, b.height); renderer.render(scene, eye); renderer.setScissorTest(false); renderer.setViewport(0, 0, L, H); }
@@ -303,5 +383,5 @@ function start() {
   paint('Sand'); resize(); labels(); veil(); buttons(); renderer.setAnimationLoop(frame);
 }
 start();
-window.luxo = { eye, state, pos, ball, cam, orbit, renderer, lookAt };
+window.luxo = { build, building, eye, state, pos, ball, cam, orbit, renderer, lookAt };
 </script></body></html>
