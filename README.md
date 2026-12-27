@@ -63,7 +63,7 @@ The settings are in `voice/luxo.toml`. All of them are optional.
 
 ## Hardware
 
-The full list is in [BOM.md](BOM.md): each screw, wire length and connector, sorted into bags like a construction set, with prices and pitfalls. Expect about €450 plus shipping, without the Raspberry Pi 5 and the printer.
+The full list is in [BOM.md](BOM.md): each screw, wire length and connector, sorted into bags like a construction set, with prices and pitfalls. Expect about €270 plus $165 and shipping, without the Raspberry Pi 5 and the printer.
 
 | Function | Part |
 |----------|------|
@@ -72,8 +72,8 @@ The full list is in [BOM.md](BOM.md): each screw, wire length and connector, sor
 | On-board computer | Raspberry Pi 5 |
 | Microphones | reSpeaker Flex XVF3800 Linear-4, a bar of 4 microphones behind the front face |
 | Camera | Arducam B0200, USB |
-| Light | 32 WS2812B LEDs behind a printed domed ring |
-| Speaker | Visaton FRS 5, 8 Ω, at the rear, facing the table |
+| Light | 32 WS2812B LEDs, 104 mm ring, behind a printed domed ring |
+| Speaker | Visaton FRS 5 XTS, 8 Ω, at the rear, facing the table |
 | Ballast | 40 × 8 mm steel bar, 130 mm + 85 mm, 0.55 kg |
 
 ### Why these servos, and what is still unproven
@@ -111,7 +111,9 @@ No glue is needed. Keep these points in mind:
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
+- **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
+- **The feet snap in** over the 4 screws of the bottom plate. To open the base, pull them out.
 
 ### Movement limits
 
@@ -142,6 +144,39 @@ uv run --with python-fcl --with trimesh python wiring.py    # room for wires and
 uv run --with python-fcl --with trimesh python assembly.py  # assembly order, writes assembly.json
 ```
 
+### Check the strength
+
+Run this after each change, on the parts that changed. Allow a few minutes and several GB of memory for each part:
+
+```sh
+uv run --with gmsh --with scikit-fem --with pyamg --with trimesh python stress.py PART...
+```
+
+`stress.py` loads each part with the worst effort that it can meet: a servo that pushes against a wall (30 kg·cm), a lamp picked up by the head, a knock of 20 N. It prints a safety factor: the strength of the plastic divided by the highest stress. Under 2.5, the part needs more material.
+
+| Part | Lowest safety factor |
+|------|---------------------:|
+| `lampshade` | 2.7 |
+| `bottom_plate` | 3.3 |
+| `base_shell` | 4.8 |
+| `lower_arm` | 5.6 |
+| `yaw_cradle` | 5.9 |
+| `column` | 7.9 |
+| `hub_shoulder`, `hub_elbow` | 8.3 |
+| `neck` | 8.5 |
+| `light_plate` | 15.8 |
+| `upper_arm` | 23 |
+| `wrist_cap` | 24.1 |
+| `head_rear` | 27.8 |
+
+Limits of the calculation:
+
+- The values for printed PETG are assumptions: 40 MPa along the layers, 20 MPa between them. No part has been broken to measure them.
+- Heat, long-term creep and repeated shocks are not covered.
+- The walls count as solid, and the infill as a softer core. Follow the print settings above.
+
+Some parts were also checked with 3D Builds, a separate tool. It gave 2.9 for the lower arm where `stress.py` gave 5.6, and it found the base servo cradle too weak, at 0.73. The cradle was thickened, and now reaches 5.9 in `stress.py`. The new version has not been through 3D Builds yet.
+
 To update the simulator, you need Blender and Node.js:
 
 ```sh
@@ -163,6 +198,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.2.0   | 2026-12-27 | Add the strength check with its results and limits, update the hardware and the budget |
 | 3.1.2   | 2026-12-27 | Point to the complete parts list and update the budget |
 | 3.1.1   | 2026-12-27 | Add print settings for the loaded parts |
 | 3.1.0   | 2026-12-27 | Add movement limits, assembly animation, clip-in boards and the new checks; switch to the linear microphones |
