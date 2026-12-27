@@ -39,18 +39,20 @@ Y_CHEEK, T_CHEEK = 25.3, 5.4       # side plates of the lower arm
 R_BODY = 20.5                   # half height of the bodies around the bearings
 
 BASE, R_BASE, T_BASE = 186.0, 30.0, 3.0
+FEET, X_MICS = [(x, y) for x in (-82, 82) for y in (-69, 69)], 87.0
 Z_BOTTOM, Z_DECK = 6.0, 58.7
 Z_THRUST, H_THRUST = 49.7, 5.04     # AXK4565 thrust bearing: 45 × 65, 3 mm + two 1 mm washers
 R_CUP = 34.6
-MICS = (-52.5, -52.5)
-SPEAKER = (56.0, -56.0)
+Z_MICS = 45.5                      # microphone bar, behind the front face
+SPEAKER, R_SPEAKER = (-55.0, -50.0), 26.25     # at the rear, facing the table
+BOARD, ADAPTER = (41.6, -56.5), (-11.2, -57.5)  # centres of the reSpeaker board and of the servo adapter
 Z_BOARDS = 24.4                  # underside of the circuit boards
 
 Z_HEAD_HORN = 44.0          # above the wrist axis
 Z_HEAD = Z_HEAD_HORN + FACE # optical axis
 
 # Allowed travel, in degrees around the rest pose. check.py verifies it is collision-free.
-LIMITS = {"yaw": (-90, 90), "shoulder": (-22, 50), "elbow": (-92, 45), "wrist": (-40, 65), "roll": (-80, 80)}
+LIMITS = {"yaw": (-120, 120), "shoulder": (-22, 50), "elbow": (-92, 45), "wrist": (-40, 65), "roll": (-80, 80)}
 MIN_SHOULDER_ELBOW = -57           # upper arm 9° past vertical: any further and the lamp would lean backwards
 MAX_SHOULDER_ELBOW = 70            # otherwise, with the base turned 45°, the shade hits a corner of the base (see clearance.py)
 MAX_ELBOW_WRIST, MAX_DIVE = 60, 95  # beyond this, the shade touches the arms or the base
@@ -146,6 +148,25 @@ def soften(part, edges, radii=(3.0, 2.0, 1.2)):
 
 
 # --- Base ---------------------------------------------------------------------------------
+def vents():
+    """Tiny holes around the rear corner, next to the Raspberry Pi: large in the middle, fading out on both sides. (hole, radius)"""
+    c, arc, reach, rows = BASE / 2 - R_BASE, R_BASE * math.pi / 2, 54.0, 9
+    holes = []
+    for row in range(rows):
+        for k in range(-14, 15):
+            u, z = (k + (row % 2) / 2) * 4.2, 21 + row * 3.6              # distance along the wall from the middle of the corner
+            fade = 1 - (u / reach) ** 2 - 0.35 * ((row - (rows - 1) / 2) / ((rows - 1) / 2)) ** 2
+            if fade <= 0:
+                continue
+            t = max(-arc / 2, min(arc / 2, u))
+            a, rest = math.radians(135) - t / R_BASE, u - t               # rest: beyond the arc, on the flat walls
+            n = (math.cos(a), math.sin(a))
+            p = (-c + (R_BASE + 1) * n[0] + rest * n[1], c + (R_BASE + 1) * n[1] - rest * n[0], z)
+            r = 0.9 + 0.55 * min(1, 1.25 * fade)                      # under 1.8 mm across, a 0.4 mm nozzle clogs them
+            holes.append((Plane(p, z_dir=(-n[0], -n[1], 0)).location * Cylinder(r, T_BASE + 2, align=BOTTOM), r))
+    return holes
+
+
 def base_shell():
     s = prism(BASE, R_BASE, Z_BOTTOM + 3, Z_DECK)
     s = fillet(s.faces().sort_by(Axis.Z)[-1].edges(), 4)
@@ -157,90 +178,101 @@ def base_shell():
         for y in (-12, 12):
             s += cyl_z(4.2, Z_THRUST - 3, Z_DECK - 1, x, y)
             s -= cyl_z(2.1, Z_THRUST - 4, Z_THRUST + 3, x, y)
-    for x in (-75, 75):                                              # bottom plate screws
-        for y in (-75, 75):
-            foot = cyl_z(4.5, Z_BOTTOM + 3, 19, x, y) + Pos(x, y, 19) * Cone(4.5, 0.2, 5, align=BOTTOM)
-            corner = block(min(x, x * 1.3), max(x, x * 1.3), min(y, y * 1.3), max(y, y * 1.3), Z_BOTTOM + 3, 19)
-            s += foot + (corner & prism(BASE - 1, R_BASE - .5, 0, 60))
-            s -= cyl_z(2.1, 0, Z_BOTTOM + 10, x, y)
-    # Microphones: 4 vents above the capsules, 3 posts for the board
-    mx, my = MICS
-    for dx, dy in bolt_circle(r=22 * math.sqrt(2)):
-        s -= cyl_z(1.25, 40, 70, mx + dx, my + dy)
-    for a in (45, 165, 285):
-        px, py = mx + 31.25 * math.cos(math.radians(a)), my + 31.25 * math.sin(math.radians(a))
-        s += cyl_z(3.0, Z_DECK - T_BASE - 1.6, Z_DECK - 1, px, py)
-        s -= cyl_z(1.25, Z_DECK - T_BASE - 2, Z_DECK - 1.2, px, py)
-    # Speaker grille, drilled in rings
-    hx, hy = SPEAKER
-    s -= cyl_z(1.4, 40, 70, hx, hy)
-    for r, n in ((5, 6), (10, 12), (15, 18), (20, 24)):
-        for x, y in bolt_circle(n, r):
-            s -= cyl_z(1.4, 40, 70, hx + x, hy + y)
-    for a in (45, 225):                                              # speaker screws
-        px, py = hx + 30.0 * math.cos(math.radians(a)), hy + 30.0 * math.sin(math.radians(a))
-        s += cyl_z(3.2, Z_DECK - T_BASE - 1.5, Z_DECK - 1, px, py)
-        s -= cyl_z(1.25, Z_DECK - T_BASE - 2, Z_DECK - 1.2, px, py)
-    # Rear face: 12 V jack, power switch, microphone and camera cut-off
+    for x, y in FEET:                                                # bottom plate screws
+        foot = cyl_z(4.5, Z_BOTTOM + 3, 14.6, x, y) + Pos(x, y, 14.6) * Cone(4.5, 0.2, 4.3, align=BOTTOM)
+        corner = block(min(x, x * 1.3), max(x, x * 1.3), min(y, y * 1.3), max(y, y * 1.3), Z_BOTTOM + 3, 14.6)
+        s += foot + (corner & prism(BASE - 1, R_BASE - .5, 0, 60))
+        s -= cyl_z(2.1, 0, Z_BOTTOM + 10, x, y)
+    # Microphone bar: a flat pad inside the front face, 4 small holes
+    s += block(X_MICS, 90.5, -57, 57, Z_MICS - 6, Z_DECK - 1)
+    for y in (-49.5, -16.5, 16.5, 49.5):
+        s -= cyl_x(0.9, 80, 100, y, Z_MICS - 0.65)
+    for y in (-31.25, 31.25):
+        s -= cyl_x(1.25, 80, 91.6, y, Z_MICS)
+    # Rear face: 12 V jack, microphone and camera cut-off
     s -= cyl_x(4.1, -100, -80, 0, 30)
-    s -= block(-100, -80, 14, 33.2, 23.5, 36.5)
     s -= cyl_x(3.1, -100, -80, -18, 30)
-    for y in range(36, 81, 6):                                       # Raspberry Pi vents
-        s -= block(80, 100, y, y + 2.6, 18, 46)
-        s -= block(-100, -80, y, y + 2.6, 18, 46)
+    s -= Compound(children=[cylinder for cylinder, _ in vents()])
     return s
 
 
-LID_SCREWS = [(x, y) for x in (-70.5, 70.5) for y in (-66, -40, 40, 66)]
-
-
-def lid(side):
-    """Closes one ballast box, screwed down so the steel bars cannot rattle or fall; the boards are fixed on top."""
-    p = block(-74.3, 74.3, 36, 79.5, 19.2, 21.2) - cyl_z(5.6, 0, 40, 75, 75) - cyl_z(5.6, 0, 40, -75, 75)
-    p -= block(75, 99, 75, 99, 0, 40) + block(-99, -75, 75, 99, 0, 40)
-    for x, y in LID_SCREWS:
-        if y > 0:
-            p -= cyl_z(1.7, 0, 40, x, y) + Pos(x, y, 21.21 - 0.9) * Cone(1.4, 3.2, 1.8)
-    return p if side > 0 else p.mirror(Plane.XZ)
+BALLAST = [(-65.0, 65.0, 57.5), (-20.0, 65.0, -57.5)]     # steel bars: x from, x to, y centre; 40 mm wide, 8 mm thick (a common size in DIY shops)
 
 
 def bottom_plate():
-    f = prism(BASE - 0.4, R_BASE - 0.2, Z_BOTTOM, Z_BOTTOM + 3)
-    for x in (-75, 75):
-        for y in (-75, 75):
-            f -= cyl_z(1.7, 0, 20, x, y) + cyl_z(3.1, 0, Z_BOTTOM + 1.6, x, y)
-    for cy in (-57.5, 57.5):                                          # ballast trays: two layers of 40 × 5 flat steel bar
-        rim = block(-67, 67, cy - 22.2, cy + 22.2, Z_BOTTOM + 3, 19) - block(-66, 66, cy - 20.3, cy + 20.3, 0, 30)
-        f += rim
-    for x, y in LID_SCREWS:
-        f += cyl_z(3.6, Z_BOTTOM + 1, 19, x, y) - cyl_z(1.25, Z_BOTTOM + 1.2, 20, x, y)
-    f += block(47.4, 77.6, -22.6, 32.6, Z_BOTTOM + 2, 13) - block(49, 76, -21, 31, Z_BOTTOM + 3, 20)   # tray for the 5 V converter
-    f -= block(40, 90, -4, 14, Z_BOTTOM + 3, 20)
+    """Carries everything that is not on the shell. The steel bars slide into two tunnels and a tongue clicks behind them."""
+    z = Z_BOTTOM + 3
+    f = prism(BASE - 0.4, R_BASE - 0.2, Z_BOTTOM, z)
+    for x, y in FEET:
+        f -= cyl_z(1.7, 0, 20, x, y)
+    for x0, x1, cy in BALLAST:
+        f += block(x0 - 2.4, x1 + 5, cy - 22.4, cy + 22.4, z - 0.1, 19.7)
+    for x0, x1, cy in BALLAST:
+        f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7)
+        f -= block(x1 - 20, x1 + 6, cy - 6, cy - 5, 16.5, 22) + block(x1 - 20, x1 + 6, cy + 5, cy + 6, 16.5, 22)      # tongue
+        f += block(x1 + 0.4, x1 + 5, cy - 5, cy + 5, 15.9, 19.7) - Pos(x1 + 5, cy, 14.9) * Rot(0, 45, 0) * Box(3.2, 12, 3.2)
+    for x, d in ((ADAPTER[0], -1), (ADAPTER[0], 1)):                  # the adapter hooks stand in notches of the tunnel walls
+        f -= block(x - 6, x + 6, *sorted((-57.5 + d * 20.2, -57.5 + d * 23)), z, 22)
+    for holes, seat, top, r in BOARDS:                                # posts, with a pin through each mounting hole
+        for x, y in holes:
+            f += cyl_z(r + 1.6, z - 0.1, seat, x, y) + Pos(x, y, seat - 0.1) * Cone(r, r - 0.3, top - seat + 0.7, align=BOTTOM)
+    for x0, x1, cy in BALLAST:
+        f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7)       # keep the posts out of the tunnels
+    for h in HOOKS:
+        f += hook(*h)
+    sx, sy = SPEAKER                                                  # speaker: grille underneath, clamping ring above
+    f -= cyl_z(1.4, 0, 20, sx, sy)
+    for rr, n in ((5, 6), (10, 12), (15, 18), (20, 24)):
+        for x, y in bolt_circle(n, rr):
+            f -= cyl_z(1.4, 0, 20, sx + x, sy + y)
+    for x, y in SPEAKER_SCREWS:
+        f += cyl_z(3.6, z - 0.1, z + 3, x, y) - cyl_z(1.25, Z_BOTTOM + 1.2, 20, x, y)
+    f += block(47.4, 77.6, -22.6, 32.6, Z_BOTTOM + 2, 13) - block(49, 76, -21, 31, z, 20)   # tray for the 5 V converter
+    f -= block(40, 90, -4, 14, z, 20)
+    f += block(-70, -47.6, -11, 11, Z_BOTTOM + 2, 12) - block(-68.4, -49, -9.6, 9.6, z, 20)   # tray for the wire connectors
     return f
 
 
-def pi_tray():
-    """Lid of the first ballast box; carries the Raspberry Pi 5 (58 × 49 holes)."""
-    p = lid(1) + block(-64, 40, 31, 84.5, 19.2, 21.2)
-    for x in (-57 + 3.5, -57 + 61.5):
-        for y in (29.6 + 3.5, 29.6 + 52.5):
-            p += cyl_z(3, 19.2, Z_BOARDS, x, y)
-            p -= cyl_z(1.05, 19.2, 30, x, y)
-    return p
+PI = (-24.5, 57.6)
+# mounting holes, underside and top of the circuit board, pin radius
+BOARDS = [
+    ([(PI[0] + a, PI[1] + b) for a in (-29, 29) for b in (-24.5, 24.5)], Z_BOARDS, Z_BOARDS + 1.4, 1.2),
+    ([(BOARD[0] + a, BOARD[1] + b) for a in (-31.25, 31.25) for b in (-22.1, 22.1)], Z_BOARDS + 1.6, Z_BOARDS + 3.2, 1.45),
+    ([(ADAPTER[0] + a, ADAPTER[1] + b) for a in (-13.6, 14.4) for b in (-18.5, 18.5)], Z_BOARDS + 2, Z_BOARDS + 3.6, 0.95),   # room for its solder joints
+]
+# edge of the board (middle of the hook), outward direction, height to hold, width
+HOOKS = [
+    ((-28, 29.6), (0, -1), Z_BOARDS + 1.4, 8), ((14, 29.6), (0, -1), Z_BOARDS + 1.4, 8),
+    ((-53.5, 85.6), (0, 1), Z_BOARDS + 1.4, 6), ((20, 85.6), (0, 1), Z_BOARDS + 1.4, 8),
+    ((20, BOARD[1] - 26.1), (0, -1), Z_BOARDS + 3.2, 8), ((50, BOARD[1] - 26.1), (0, -1), Z_BOARDS + 3.2, 8),
+    ((10.8, BOARD[1] + 26.1), (0, 1), Z_BOARDS + 3.2, 8), ((72.2, BOARD[1] + 26.1), (0, 1), Z_BOARDS + 3.2, 7),
+    ((ADAPTER[0], ADAPTER[1] - 21), (0, -1), Z_BOARDS + 3.6, 8), ((ADAPTER[0], ADAPTER[1] + 21), (0, 1), Z_BOARDS + 3.6, 8),
+    ((49.3, 5), (-1, 0), 24.0, 8), ((75.6, 5), (1, 0), 24.0, 8),      # 5 V converter
+]
 
 
-def audio_tray():
-    """Lid of the second ballast box; carries the reSpeaker board and the servo adapter."""
-    p = lid(-1) + (block(-72, 28, -84.5, -32, 19.2, 21.2) & prism(BASE - 8, R_BASE - 4, 0, 60))
-    for x in (-73.8, -11.3):
-        for y in (-80.1, -35.9):
-            p += cyl_z(3, 19.2, Z_BOARDS + 1.6, x, y)
-            p -= cyl_z(1.25, 19.2, 40, x, y)
-    for x in (-3.9, 24.1):                                            # adapter: its solder joints need 2 mm underneath
-        for y in (-81, -44):
-            p += cyl_z(2.4, 19.2, Z_BOARDS + 2, x, y)
-            p -= cyl_z(0.85, 19.2, 40, x, y)
-    return p - cyl_z(5.6, 0, 40, -75, -75)
+def hook(edge, out, top, width):
+    """Springy hook at the edge of a board: 1.6 mm thick, bends 1 mm (under 1 % strain in PLA for 17 mm of height)."""
+    t = top + 0.15
+    p = make_face(Polyline((0.15, Z_BOTTOM + 2.9), (0.15, t), (-0.85, t), (-0.85, t + 0.5), (0.5, t + 2.0), (1.75, t + 2.0), (1.75, Z_BOTTOM + 2.9), close=True))
+    plane = Plane((*edge, 0), x_dir=(*out, 0), z_dir=(out[1], -out[0], 0))
+    return plane.location * extrude(p, width / 2, both=True)
+
+
+SPEAKER_SCREWS = [(SPEAKER[0] + s * 30.5 * math.sqrt(0.5), SPEAKER[1] - s * 30.5 * math.sqrt(0.5)) for s in (-1, 1)]
+
+
+def speaker_ring():
+    """Presses the speaker frame onto the bottom plate."""
+    z = Z_BOTTOM + 6.1
+    b = cyl_z(28.8, z, z + 2.8, *SPEAKER)
+    for x, y in SPEAKER_SCREWS:
+        b += cyl_z(3.6, z, z + 2.8, x, y)
+    b -= cyl_z(24.9, 0, 40, *SPEAKER)
+    b -= cyl_z(5.3, 0, 40, *FEET[0])                                  # the corner post of the shell
+    for x, y in SPEAKER_SCREWS:
+        b -= cyl_z(1.7, 0, 40, x, y)
+    return b
 
 
 def yaw_cradle():
@@ -402,6 +434,7 @@ def neck():
         c -= cyl_z(1.7, 20, 60, x, z) + cyl_z(3.1, 20, Z_HEAD_HORN - 5.5, x, z)
     c -= cap_seat(w, 1) + cap_seat(w, -1)
     c -= cyl_y(3.2, -FACE - 1.4, FACE + 1.4) + cyl_z(3.2, Z_HEAD_HORN - 1.2, 60)
+    c -= block(-3.2, 3.2, -FACE - 1.4, FACE + 1.4, -20, 0)            # lets the screw heads of the horns slide in
     return c
 
 
@@ -546,9 +579,11 @@ def camera():
 
 def speaker():
     x, y = SPEAKER
-    z = Z_DECK - T_BASE - 1.5
-    h = cyl_z(26.25, z - 3, z, x, y) + Pos(x, y, z - 18) * Cone(13, 24.5, 15.2, align=BOTTOM) + cyl_z(16, z - 31.5, z - 17.5, x, y)
-    return h
+    z = Z_BOTTOM + 3
+    return cyl_z(R_SPEAKER, z, z + 3, x, y) + Pos(x, y, z + 2.9) * Cone(24.5, 13, 15.2, align=BOTTOM) + cyl_z(16, z + 17.5, z + 31.5, x, y)
+
+
+SIDES = (("left", 1), ("right", -1))
 
 
 def parts():
@@ -559,11 +594,12 @@ def parts():
     q = adapter.bounding_box().center()
     adapter = Pos(10.5, -62.5, Z_BOARDS + 1.6) * Rot(180, 0, 90) * Pos(-q.X, -q.Y, -48.68) * adapter
     adapter = Pos(0, 0, Z_BOARDS - adapter.bounding_box().min.Z) * adapter
+    adapter = Pos(*ADAPTER, 0) * Rot(0, 0, 180) * Pos(-10.5, 62.5, 0) * adapter       # USB-C and 12 V towards the rear
     board = load("respeaker_flex_board")
-    board = Pos(-42.55, -58, 0) * Rot(0, 0, 180) * Pos(42.55, 57, 0) * Pos(-42.5 - 80.25, -58 + 69.6, Z_BOARDS + 1.6) * board   # USB-C towards the middle
-    mics = Pos(*MICS, Z_DECK - T_BASE - 1.65) * Rot(0, 0, 45) * Rot(0, 0, 0) * Pos(0, 0, -1.6) * Rot(0, 0, 180) * load("respeaker_flex_mics")
-    ballast = [block(-65, 65, cy - 20, cy + 20, Z_BOTTOM + 3 + 5 * i, Z_BOTTOM + 8 + 5 * i) for cy in (-57.5, 57.5) for i in (0, 1)]
-    feet = [cyl_z(8, 0, Z_BOTTOM, x, y) for x in (-62, 62) for y in (-62, 62)]
+    board = Pos(*BOARD, 0) * Rot(0, 0, 180) * Pos(42.55, 57, 0) * Pos(-42.5 - 80.25, -58 + 69.6, Z_BOARDS + 1.6) * board   # USB-C towards the middle
+    mics = Plane((X_MICS, 0, Z_MICS), x_dir=(0, -1, 0), z_dir=(-1, 0, 0)).location * Pos(-112.02, 147.65, 0) * load("respeaker_flex_mics")
+    ballast = [block(x0, x1, cy - 20, cy + 20, Z_BOTTOM + 3, Z_BOTTOM + 11) for x0, x1, cy in BALLAST]
+    feet = [cyl_z(8, 0, Z_BOTTOM, x, y) - cyl_z(1.8, -1, 9, x, y) - cyl_z(3.4, -1, 2.5, x, y) for x, y in FEET]
     an = load("led_ring_32")
     c = an.bounding_box().center()
     ring = Pos(64.2, 0, Z_HEAD) * Rot(0, 3.04, 0) * Rot(0, 0, -0.78) * Pos(-c.X, -c.Y, -c.Z) * an
@@ -575,8 +611,7 @@ def parts():
     return {
         "base_shell": ("base", "shell", base_shell()),
         "bottom_plate": ("base", "dark", bottom_plate()),
-        "pi_tray": ("base", "dark", pi_tray()),
-        "audio_tray": ("base", "dark", audio_tray()),
+        "speaker_ring": ("base", "dark", speaker_ring()),
         "yaw_cradle": ("base", "dark", yaw_cradle()),
         "column": ("yaw", "shell", column()),
         "column_cap": ("yaw", "shell", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * heel()),
@@ -594,9 +629,9 @@ def parts():
         "shade_liner": ("roll", "shell", shade_liner()),
         "diffuser": ("roll", "diffuser", diffuser()),
         "camera_cover": ("roll", "shell", camera_cover()),
-        "caps_shoulder": ("shoulder", "accent", Compound(children=[Pos(x, 0, 0) * cap(Y_CHEEK + T_CHEEK, side) for x in (0, L_LOWER) for side in (-1, 1)])),
-        "caps_neck": ("wrist", "shell", Compound(children=[cap(Y_NECK, side) for side in (-1, 1)])),
-        "caps_upper_arm": ("elbow", "shell", fittings.pin_caps()),
+        **{f"caps_shoulder_{n}": ("shoulder", "accent", Compound(children=[Pos(x, 0, 0) * cap(Y_CHEEK + T_CHEEK, v) for x in (0, L_LOWER)])) for n, v in SIDES},
+        **{f"caps_neck_{n}": ("wrist", "shell", cap(Y_NECK, v)) for n, v in SIDES},
+        **{f"caps_upper_arm_{n}": ("elbow", "shell", fittings.pin_caps(f"_{n}")) for n, _ in SIDES},
         # purchased
         "x_servo_yaw": ("base", "servo", Pos(0, 0, Z_THRUST - FACE_LEFT) * Rot(90, 0, 0) * sv),
         "x_servo_shoulder": ("yaw", "servo", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * sv),
@@ -614,8 +649,7 @@ def parts():
         "x_servo_adapter": ("base", "pcb_blue", adapter),
         "x_buck_5v": ("base", "pcb", block(49.3, 75.6, -20.5, 30.5, 10, 24)),
         "x_speaker": ("base", "speaker", speaker()),
-        "x_dc_jack": ("base", "dark", Pos(-BASE / 2 + 93.05, 0, 30 - 24.23) * dc),
-        "x_power_switch": ("base", "dark", block(-95, -77, 14.2, 33, 23.7, 36.3) + block(-77, -70, 17, 23, 27.5, 28.3) + block(-77, -70, 25, 31, 27.5, 28.3)),
+        "x_dc_jack": ("base", "dark", Pos(-BASE / 2 + 86.05, 0, 30 - 24.23) * dc),
         "x_privacy_switch": ("base", "dark", cyl_x(3, -98, -76, -18, 30)),
         "x_ballast": ("base", "steel", Compound(children=ballast)),
         "x_feet": ("base", "rubber", Compound(children=feet)),

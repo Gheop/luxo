@@ -16,7 +16,7 @@ SEEED = "https://files.seeedstudio.com/wiki/reSpeaker_flex/"
 MODELS = {
     "servo_st3215": ("https://files.waveshare.com/upload/5/59/ST3215-3D.zip", "ST3215.step"),
     "raspberry_pi_5": ("https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip", "rpi-5b_no_graphics.step"),
-    "respeaker_flex_mics": (SEEED + "reSpeaker_xvf3800_flex_circular_260210.step", None),
+    "respeaker_flex_mics": (SEEED + "reSpeaker_xvf3800_flex_linear.step", None),
     "respeaker_flex_board": (SEEED + "reSpeaker_xvf3800_flex_Separate.step", None),
 }
 FOLDER = Path(__file__).resolve().parent / "components"

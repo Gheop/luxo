@@ -8,7 +8,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 
-from build123d import Compound, export_brep, export_stl
+from build123d import Compound, Rot, export_brep, export_stl
 
 import lamp
 
@@ -46,6 +46,10 @@ if __name__ == "__main__":
         for f in d.glob("*.*"):
             if f.stem != "index" and f.stem not in parts:
                 f.unlink()
+    if "base_shell" in chosen:                                        # a corner of the base, upside down as printed: try the vents on it first
+        (STL / "test").mkdir(exist_ok=True)
+        corner = parts["base_shell"][2] & lamp.block(-94, -38, 38, 94, 14, 60)
+        export_stl(Rot(180, 0, 0) * corner, STL / "test" / "vent_corner.stl", tolerance=0.02, angular_tolerance=0.1)
     for n in chosen:
         export_brep(Compound(parts[n][2].wrapped), CACHE / f"{n}.brep")
     index = {n: {"frame": r, "material": m, "volume_cm3": round(f.volume / 1000, 2)} for n, (r, m, f) in parts.items()}

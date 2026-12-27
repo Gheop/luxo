@@ -21,7 +21,7 @@ INDEX = json.loads((CACHE / "index.json").read_text())
 THRESHOLD = 3.0  # mm³: below this, the parts are only touching
 WORKERS = 4      # each one keeps the parts in memory: 20 of them filled 30 GB
 POSES = {
-    "rest": {}, "yaw +90": {"yaw": 90}, "shoulder -35": {"shoulder": -35}, "shoulder +50": {"shoulder": 50},
+    "rest": {}, "yaw +120": {"yaw": 120}, "shoulder -35": {"shoulder": -35}, "shoulder +50": {"shoulder": 50},
     "elbow -35": {"elbow": -35}, "elbow +45": {"elbow": 45}, "wrist -45": {"wrist": -45},
     "wrist +45": {"wrist": 45}, "roll +80": {"roll": 80}, "roll -80": {"roll": -80},
     "reading": {"shoulder": 20, "elbow": 15, "wrist": 25}, "rising": {"shoulder": 25, "elbow": -30, "wrist": 5},
@@ -120,6 +120,8 @@ def check_cable(args):
     tubes = [tube(a, b, 3.3 if kind == "base" else 3.0) for a, b in zip(pts, pts[1:])]
     hits = []
     for n in INDEX:
+        if n.startswith("x_wire"):
+            continue                                                  # the wires run inside the sleeve
         inv = frames[INDEX[n]["frame"]].inverse()
         for t in tubes:
             t = inv * t
@@ -171,7 +173,7 @@ if __name__ == "__main__":
         v, p, where = max(hits)
         print(f"{v:9.1f} mm³  {a} / {b}  [{p}{', +' + str(len(hits) - 1) + ' poses' if len(hits) > 1 else ''}]  in the frame of {a}: {where}")
     with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as ex:
-        trials = [(p, "arm") for p in POSES] + [(a, "base") for a in (-90, -45, 0, 45, 90)]
+        trials = [(p, "arm") for p in POSES] + [(a, "base") for a in (-120, -80, -40, 0, 40, 80, 120)]
         rubs = [v for hits in ex.map(check_cable, trials) for v in hits]
     for v in rubs:
         print("  ", *v)

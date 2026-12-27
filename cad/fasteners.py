@@ -39,11 +39,9 @@ def check(name):
     clamped = [part(n) for n in ((clamped,) if isinstance(clamped, str) else clamped)]
     bad, bites = set(), []
     for p, d in at:
-        sunk = size == "M3 countersunk"
-        if not sunk and share(ring(p, d, r + 0.3, rh, 0.05, 0.45), clamped) < 0.6:
+        if share(ring(p, d, r + 0.3, rh, 0.05, 0.45), clamped) < 0.6:
             bad.add("head has no seat")
-        head = f.screw(size, length, p, d) - f.rod(p, d, r, 0, length) if sunk else f.rod(p, d, rh, -h, -0.05)
-        if share(head, clamped) > 0.02:
+        if share(f.rod(p, d, rh, -h, -0.05), clamped) > 0.02:
             bad.add("head does not fit")
         if threaded.startswith("horn") or threaded == "x_servo_wrist":
             continue                                                  # threads in the servo: length checked in lamp.py
