@@ -1,6 +1,6 @@
 """Look for overlapping parts, at rest and over the whole travel of the axes.
 
-    uv run python check.py [all | grid | limits] [PART ...]
+    uv run python check.py [all | grid | limits] [arms] [PART ...]
 
 Without arguments, only the rest pose. With part names, only the pairs that involve them.
 """
@@ -134,7 +134,7 @@ def check_cable(args):
 
 
 if __name__ == "__main__":
-    names = list(INDEX)
+    names = [n for n in INDEX if "arms" not in sys.argv or INDEX[n]["frame"] != "base"]
     moving = bool({"all", "grid", "limits"} & set(sys.argv[1:]))
     chosen = {n for n in sys.argv[1:] if n in INDEX}
     tasks = []
@@ -144,6 +144,12 @@ if __name__ == "__main__":
         ra, rb = INDEX[a]["frame"], INDEX[b]["frame"]
         if a.startswith("x_") and b.startswith("x_") and ra == rb == "roll":
             continue
+        if ra == rb and (a.startswith("x_screws") or b.startswith("x_screws")):
+            continue                                                  # threads bite on purpose: see fasteners.py
+        if {a[:8], b[:8]} == {"x_screws", "x_servo_"}:
+            continue                                                  # the horns turn freely at assembly: their holes line up then
+        if a.startswith(("x_wire", "x_plug")) or b.startswith(("x_wire", "x_plug")):
+            continue                                                  # see wiring.py
         tasks += [(p, a, b) for p in (["rest"] if ra == rb or not moving else POSES)]
     # Coarse sort on bounding boxes before running the exact computations.
     boxes = {n: import_brep(CACHE / f"{n}.brep").bounding_box() for n in names}

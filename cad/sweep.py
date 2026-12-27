@@ -77,6 +77,8 @@ def random_poses(args):
     g = np.random.default_rng(seed)
     by_frame = load()
     blocks = {c: fcl.CollisionObject(bvh(trimesh.util.concatenate(list(ms.values())))) for c, ms in by_frame.items()}
+    # The wires of each part end inside the sleeve: leave them out of the sleeve test.
+    hard = {c: fcl.CollisionObject(bvh(trimesh.util.concatenate([m for n, m in ms.items() if not n.startswith("x_wire")]))) for c, ms in by_frame.items()}
     detail = {n: (c, bvh(m)) for c, ms in by_frame.items() for n, m in ms.items()}
     distant = [(a, b) for i, a in enumerate(CHAIN) for b in CHAIN[i + 2:]]
     end, n, hits, sleeve = time.time() + duration, 0, [], []
@@ -100,7 +102,8 @@ def random_poses(args):
             d = v - u
             h = np.linalg.norm(d)
             o = fcl.CollisionObject(fcl.Cylinder(R_SLEEVE, h), fcl.Transform(trimesh.geometry.align_vectors([0, 0, 1], d / h)[:3, :3], (u + v) / 2))
-            for c, b in blocks.items():
+            for c, b in hard.items():
+                b.setTransform(tf(frames[c]))
                 if touches(o, b):
                     sleeve.append((p, i, c))
     return n, hits, sleeve

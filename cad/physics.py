@@ -14,7 +14,7 @@ PURCHASED = {"x_servo_yaw": 55, "x_servo_shoulder": 55, "x_servo_elbow": 55, "x_
              "x_raspberry_pi_5": 46, "x_respeaker_board": 25, "x_respeaker_mics": 8, "x_servo_adapter": 15,
              "x_buck_5v": 8, "x_speaker": 125, "x_led_ring": 20, "x_camera": 20}
 DENSITY = 1.27 * 0.75    # PETG, solid walls and 25 % infill: estimate
-HARDWARE = 1.08          # screws, inserts and wires, spread evenly
+HARDWARE = 1.03          # inserts, glue and solder, spread evenly
 ORDER = ["base", "yaw", "shoulder", "elbow", "wrist", "roll"]
 
 
