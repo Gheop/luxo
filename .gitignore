@@ -2,17 +2,16 @@
 __pycache__/
 .playwright-mcp/
 *.blend1
-/cao/.cache/
-/cao/blender/maillages/
-/simulateur/brut.glb
+/cad/.cache/
+/cad/blender/meshes/
+/simulator/raw.glb
 
-# Se refait avec blender/scene.py ; contient des chemins de la machine
-/cao/blender/lampe.blend
-/cao/blender/rendus/
+# Rebuilt by blender/scene.py; they contain local paths
+/cad/blender/lamp.blend
+/cad/blender/renders/
 
-# Modèles des fabricants : licence MIT à part (Raspberry Pi) ou non précisée (Waveshare, Seeed).
-# cao/telecharge.py va les chercher à la source.
-/cao/composants/*.stl
-/cao/composants/servo_st3215.brep
-/cao/composants/respeaker_flex_*.brep
-/cao/composants/raspberry_pi_5.brep
+# Manufacturers' models: separate MIT licence (Raspberry Pi) or none stated (Waveshare, Seeed).
+# cad/fetch_models.py downloads them from the source.
+/cad/components/servo_st3215.brep
+/cad/components/respeaker_flex_*.brep
+/cad/components/raspberry_pi_5.brep

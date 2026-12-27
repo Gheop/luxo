@@ -1,9 +1,0 @@
-# Réglages de la lampe. Tout est facultatif.
-hote = "skynet.local"          # machine qui fait tourner Ollama, jointe par ssh ; "" = Ollama local
-modele = "qwen3:14b"
-nom = "Luxo"
-surnoms = ["luxo", "luxor", "luxeau", "luco", "lukso", "la lampe"]
-attention_s = 25               # après un échange, elle répond sans qu'on redise son nom
-mic = ""                       # source PipeWire, "" = micro par défaut
-haut_parleur = ""
-silence_ms = 700               # silence qui termine une phrase

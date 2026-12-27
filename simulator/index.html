@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Luxo simulator</title><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17303a;--pan:#10252ee8;--ink:#f3efe4;--soft:#a9c0c4;--bright:#ff5a36;--ball:#ffcf33;--line:#ffffff1c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none;outline:0}
+#view{position:fixed;inset:0}
+header{position:fixed;left:24px;top:18px;pointer-events:none}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;color:var(--soft);max-width:34ch}
+aside{position:fixed;right:0;top:0;bottom:0;width:336px;overflow-y:auto;background:var(--pan);padding:18px 20px 28px;scrollbar-width:thin}
+h2{font-size:18px;margin:22px 0 10px;font-weight:700}h2:first-child{margin-top:0}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g.d{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{font:inherit;font-size:15px;color:var(--ink);background:#ffffff12;border:0;border-radius:9px;min-height:44px;padding:4px 6px;cursor:pointer}
+button:hover{background:#ffffff24}button[aria-pressed=true]{background:var(--bright);color:#1b0a05;font-weight:700}
+:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
+label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;min-height:38px;font-size:15px}
+output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#10252e;padding:4px 10px;border-radius:7px;font-size:14px;transform:translate(14px,-120%);display:none;max-width:240px}
+#eye{position:fixed;border:2px solid var(--ink);border-radius:4px;pointer-events:none;display:none}
+#eye span{position:absolute;left:0;bottom:100%;font-size:14px;padding:2px 0}
+#status{position:fixed;left:24px;bottom:24px;font-size:16px;color:var(--ball)}
+@media(max-width:760px){aside{top:54%;width:auto;left:0;padding:14px 16px 28px}h1{font-size:32px}header{left:16px;top:12px}header p{font-size:14px}}
+</style></head><body>
+<div id="view"></div>
+<header><h1>Luxo</h1><p>Grab the ball and throw it: the lamp keeps an eye on it.</p></header>
+<div id="eye"><span>What its camera sees</span></div><div id="tip"></div>
+<div id="status" role="status">Loading the lamp…</div>
+<aside>
+<h2>Gestures</h2><div class="g" id="gestures"></div>
+<label for="amplitude">Amplitude<input type="range" id="amplitude" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
+<label for="speed">Speed<input type="range" id="speed" min="0.4" max="2" step="0.05" value="1"><output></output></label>
+<h2>Mechanics</h2>
+<label for="veil">See-through<input type="range" id="veil" min="0" max="100" value="0"><output></output></label>
+<div class="g d"><button id="b-xray" aria-pressed="false">Look inside</button><button id="b-eye" aria-pressed="false">Camera view</button></div>
+<h2>Plastic colour</h2><div class="g d" id="colours"></div>
+<h2>Light</h2>
+<div class="g d" id="modes"></div>
+<label for="brightness">Brightness<input type="range" id="brightness" min="0" max="100" value="70"><output></output></label>
+<label for="warmth">White<input type="range" id="warmth" min="2200" max="6500" step="100" value="2900"><output></output></label>
+<label for="room">Room<input type="range" id="room" min="0" max="100" value="45"><output></output></label>
+<h2>Pose</h2><div class="g d" id="poses"></div>
+<div id="axes"></div>
+</aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = i => document.getElementById(i), MM = 0.001, RAD = Math.PI / 180;
+const limit = (v, a, b) => Math.max(a, Math.min(b, v));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GESTURE_NAMES = { nod: 'Yes', headshake: 'No', greeting: 'Hello', curious: 'Curious', happy: 'Happy', laugh: 'Laugh',
+  surprised: 'Surprised', confused: 'Confused', thinking: 'Thinking', listening: 'Listening', shy: 'Shy', caring: 'Caring',
+  scared: 'Scared', excited: 'Excited', sleepy: 'Sleepy', stretching: 'Stretching', scanning: 'Scanning', acknowledge: 'Got it',
+  dance_chill: 'Chill', dance_groove: 'Groove', dance_hype: 'Hype', dance_waltz: 'Waltz', dance_jazz: 'Jazz' };
+const AXIS_NAMES = { yaw: 'Base', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', roll: 'Head' };
+const POSES = { 'Follow the ball': null, 'Stand': [0, 0, 0, 0, 0], 'Light the desk': [0, 12, 14, 42, 0], 'Sleep': [0, -22, 45, 15, 0], 'Stand tall': [0, 44, -92, 58, 0] };
+const PARTS = { base_shell: "Base shell",
+  bottom_plate: "Bottom plate",
+  pi_tray: "Raspberry Pi tray",
+  audio_tray: "Audio and servo tray",
+  yaw_cradle: "Base servo cradle",
+  turntable: "Turntable",
+  column: "Column",
+  lower_arm: "Lower arm, one room",
+  hub_shoulder_right: "Hub",
+  hub_shoulder_left: "Hub",
+  hub_elbow_right: "Hub",
+  hub_elbow_left: "Hub",
+  upper_arm: "Upper arm, one room",
+  heel: "Upper arm heel",
+  neck: "Neck",
+  head_rear: "Rear shell",
+  lampshade: "Shade",
+  light_plate: "LED and camera plate",
+  diffuser: "Diffuser",
+  camera_cover: "Centre disc",
+  shade_liner: "Inside of the shade",
+  x_servo_yaw: "ST3215 servo, base",
+  x_servo_shoulder: "ST3215 servo, shoulder",
+  x_servo_elbow: "ST3215 servo, elbow",
+  x_servo_wrist: "ST3215 servo, wrist",
+  x_servo_roll: "ST3215 servo, head",
+  x_thrust_bearing: "AXK4565 needle thrust bearing",
+  x_bearing_shoulder_left: "6804 bearing",
+  x_bearing_shoulder_right: "6804 bearing",
+  x_bearing_elbow_left: "6804 bearing",
+  x_bearing_elbow_right: "6804 bearing",
+  x_raspberry_pi_5: "Raspberry Pi 5",
+  x_respeaker_board: "reSpeaker Flex, audio board",
+  x_respeaker_mics: "reSpeaker Flex, 4 microphones",
+  x_servo_adapter: "Bus servo adapter",
+  x_buck_5v: "12 V to 5 V converter",
+  x_speaker: "Visaton FRS 5 speaker",
+  x_dc_jack: "12 V jack",
+  x_power_switch: "Power switch",
+  x_privacy_switch: "Microphone and camera cut-off",
+  x_ballast: "Steel ballast",
+  x_feet: "Feet",
+  x_led_ring: "32-LED ring",
+  x_camera: "Wide-angle camera" };
+
+// --- Scene ------------------------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$('view').append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0, 1.6, 4.2);
+{ const p = new THREE.PMREMGenerator(renderer), e = new RoomEnvironment(); scene.environment = p.fromScene(e, 0.04).texture; e.dispose(); p.dispose(); }
+const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 20); cam.position.set(0.72, 0.40, 0.98);
+const orbit = new OrbitControls(cam, renderer.domElement);
+orbit.target.set(0.09, 0.17, 0); orbit.enableDamping = true; orbit.minDistance = 0.25; orbit.maxDistance = 2.4; orbit.maxPolarAngle = 1.62;
+const daylight = new THREE.DirectionalLight(0xfff4e2, 1); daylight.position.set(0.5, 1.3, 0.8); daylight.castShadow = true;
+Object.assign(daylight.shadow.camera, { left: -.6, right: .6, top: .6, bottom: -.6, near: .1, far: 3 }); daylight.shadow.mapSize.set(2048, 2048); daylight.shadow.normalBias = 0.002; daylight.shadow.radius = 5;
+scene.add(daylight);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x41717f, roughness: 0.75 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// The ball.
+const R_BALL = 0.034, canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
+{ const c = canvas.getContext('2d'); c.fillStyle = '#ffc917'; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#1d5fd1'; c.fillRect(0, 196, 1024, 120);
+  c.fillStyle = '#e2231a'; for (const x of [256, 768]) { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 44 : 112, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + r * Math.cos(a), 256 + r * Math.sin(a)); } c.fill(); } }
+const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const ball = new THREE.Mesh(new THREE.SphereGeometry(R_BALL, 48, 32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+ball.position.set(0.32, R_BALL, 0.16); ball.castShadow = ball.receiveShadow = true; scene.add(ball);
+const vBall = new THREE.Vector3();
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, cam));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 1.0); composer.addPass(bloom); composer.addPass(new OutputPass());
+
+// --- Loading ---------------------------------------------------------------------------------
+const [mech, gestures, glb] = await Promise.all([
+  fetch('mechanics.json').then(r => r.json()), fetch('gestures.json').then(r => r.json()),
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('lamp.glb', e => { $('status').textContent = `Loading the lamp: ${(e.loaded / 1e6).toFixed(1)} MB`; }),
+]).catch(e => { $('status').textContent = 'The lamp could not be loaded. Reload the page.'; throw e; });
+$('status').remove();
+const AXES = gestures.axes, world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world); world.add(glb.scene);   // Z up, like the CAD model
+const frames = { base: glb.scene.getObjectByName('lamp') ?? glb.scene }; for (const a of AXES) { frames[a] = glb.scene.getObjectByName('axis_' + a); frames[a].rotation.set(0, 0, 0); }   // past 90°, Euler angles read from the file add half turns on x and z
+const partial = [...new Set(mech.cable.map(c => c[0]).filter(r => r.includes('*')))].map(r => { const [a, f] = r.split('*'), [parent, p, axis] = mech.joints[a], g = frames[r] = new THREE.Group(); g.position.set(...p.map(v => v * MM)); frames[parent].add(g); return [g, a, axis, +f]; });   // the sleeve wraps around the axes
+const mats = {}, solids = [];
+glb.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; mats[o.material.name] = o.material; solids.push(o);
+  let p = o; while (p && !PARTS[p.name]) p = p.parent; o.userData.part = p?.name; });
+mats.diffuser.visible = false;   // replaced by the light ring, coloured LED by LED
+const VEILED = ['shell', 'accent', 'dark', 'diffuser', 'white'].map(n => mats[n]).filter(Boolean);
+
+// Light ring: a pierced disc, coloured LED by LED.
+const N = 32, SEG = 128, ROWS = 16, ring = new THREE.Mesh(new THREE.RingGeometry(mech.r_ring[0] * MM, mech.r_ring[1] * MM, SEG, ROWS), new THREE.MeshStandardMaterial({ color: 0x4a4947, roughness: .18, vertexColors: true }));
+ring.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb;'); };   // vertex colours emit light instead of tinting
+{ const p = ring.geometry.attributes.position, [a, b] = mech.r_ring, m = (a + b) / 2, d = (b - a) / 2; for (let i = 0; i < p.count; i++) p.setZ(i, (mech.h_ring + .3) * MM * Math.sqrt(Math.max(0, 1 - ((Math.hypot(p.getX(i), p.getY(i)) / MM - m) / d) ** 2))); ring.geometry.computeVertexNormals(); }
+const tints = new THREE.BufferAttribute(new Float32Array(ring.geometry.attributes.position.count * 3), 3); ring.geometry.setAttribute('color', tints);
+ring.rotation.set(0, Math.PI / 2, 0); ring.position.set((mech.x_ring - .3) * MM, 0, mech.z_head * MM); frames.roll.add(ring);
+const beam = new THREE.SpotLight(0xffffff, 1, 3, 58 * RAD, 0.75, 2); beam.position.set((mech.x_ring + 3) * MM, 0, mech.z_head * MM); beam.target.position.set(1, 0, mech.z_head * MM);
+beam.castShadow = true; beam.shadow.mapSize.set(1024, 1024); beam.shadow.camera.near = 0.02; beam.shadow.normalBias = 0.002; beam.shadow.radius = 6; frames.roll.add(beam, beam.target);
+const eye = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 10); eye.position.set((mech.x_ring + 3) * MM, 0, mech.z_head * MM); frames.roll.add(eye);
+eye.up.set(0, 0, 1); { const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)); eye.quaternion.setFromRotationMatrix(m); }
+
+// Cables: redrawn for every pose.
+const cables = [0x111315].map(c => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); m.castShadow = true; m.userData.name = 'Single sleeve: servos, LEDs and camera'; world.add(m); solids.push(m); return m; });
+const toWorld = (r, p, v) => world.worldToLocal(frames[r].localToWorld(v.set(p[0] * MM, p[1] * MM, p[2] * MM)));
+function followPose() {
+  world.updateMatrixWorld(true);
+  cables.forEach((m, i) => { const pts = mech.cable.map(([r, p]) => toWorld(r, [p[0], p[1] + 0, p[2]], new THREE.Vector3()));
+    m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 160, 3.3 * MM, 12); });
+}
+
+// --- Control: the same logic as planned for the Raspberry Pi ------------------------------------------------
+const V_MAX = 120;   // °/s, the limit chosen for the servos
+const state = { mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, light: 'Steady' };
+const pos = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0];
+function clamp(p) {
+  const q = AXES.map((a, i) => limit(p[i], ...mech.limits[a]));
+  q[2] = limit(q[2], mech.min_shoulder_elbow - q[1], mech.max_shoulder_elbow - q[1]);
+  q[3] = Math.min(q[3], mech.max_elbow_wrist - q[2], mech.max_dive - q[1] - q[2]); return q;
+}
+const [, [, , ZE],] = mech.joints.shoulder, L1 = mech.joints.elbow[1][0], L2 = mech.joints.wrist[1][0], A1 = -mech.joints.shoulder[3], A2 = mech.joints.wrist[3];
+function lookAt(target) {   // target in mm, Z up
+  const yaw = Math.atan2(target.y, target.x) / RAD, r = Math.hypot(target.x, target.y); let t = 20, e = 0, c = 0;
+  for (let i = 0; i < 12; i++) {
+    e = limit(t * 0.12, -10, 10); c = limit(t * 0.35, -15, 26);
+    const x = L1 * Math.cos((A1 - e) * RAD) + L2 * Math.cos((A2 - e - c) * RAD) + mech.z_head * Math.sin(t * RAD);
+    const z = ZE + L1 * Math.sin((A1 - e) * RAD) + L2 * Math.sin((A2 - e - c) * RAD) + mech.z_head * Math.cos(t * RAD);
+    t += 0.6 * (limit(Math.atan2(z - target.z, Math.max(r - x, 1)) / RAD, -50, 80) - t);
+  }
+  return [yaw, e, c, t - e - c, 0];
+}
+function gestureFrame(g, t) {
+  const f = t * 1000 / g.step_ms, i = Math.floor(f); if (i >= g.frames.length - 1) return null;
+  return g.frames[i].map((v, k) => v + (g.frames[i + 1][k] - v) * (f - i));
+}
+function control(dt) {
+  const base = state.mode === 'manual' ? state.manual : POSES[state.mode] ?? lookAt({ x: ball.position.x / MM, y: -ball.position.z / MM, z: ball.position.y / MM });
+  let extra = null; const amp = +$('amplitude').value, rate = +$('speed').value;
+  if (state.gesture) { state.t += dt * rate; extra = gestureFrame(gestures.gestures[state.gesture], state.t); if (!extra) { state.gesture = null; state.rest = 0; buttons(); } }
+  if (!extra && state.mode !== 'manual' && !calm) { state.rest += dt; const g = gestures.gestures.idle, d = (g.frames.length - 1) * g.step_ms / 1000; extra = gestureFrame(g, state.rest % d); }   // breathing
+  const goal = clamp(base.map((v, i) => v + (extra ? extra[i] * (state.gesture ? amp : 0.6) : 0)));
+  for (let i = 0; i < 5; i++) {
+    const w = 13; vel[i] += (w * w * (goal[i] - pos[i]) - 2 * w * vel[i]) * dt; vel[i] = limit(vel[i], -V_MAX, V_MAX); pos[i] += vel[i] * dt;
+  }
+  AXES.forEach((a, i) => { const [, , axis, rest] = mech.joints[a]; frames[a].rotation[axis] = (rest + pos[i]) * RAD; });
+  for (const [g, a, axis, f] of partial) g.rotation[axis] = frames[a].rotation[axis] * f;
+}
+
+// --- Light --------------------------------------------------------------------------------------
+function kelvin(k) { const t = k / 100, c = new THREE.Color();   // Tanner Helland's approximation
+  const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332, v = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.1 * (t - 60) ** -0.0755, b = t >= 66 ? 255 : 138.52 * Math.log(t - 10) - 305.04;
+  return c.setRGB(...[r, v, b].map(x => limit(x, 0, 255) / 255), THREE.SRGBColorSpace); }
+const led = Array.from({ length: N }, () => new THREE.Color()), average = new THREE.Color(), tmp = new THREE.Color();
+const MODES = { Steady: () => 1, Breathing: (i, t) => 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(t * 1.6)), Thinking: (i, t) => { const d = ((i / N - t * 0.7) % 1 + 1) % 1; return 0.08 + 1.6 * Math.max(0, d - 0.55) / 0.45; }, Rainbow: null };
+function lightUp(t) {
+  const white = kelvin(+$('warmth').value), f = $('brightness').value / 100, m = MODES[state.light]; average.setRGB(0, 0, 0);
+  led.forEach((c, i) => { if (m) c.copy(white).multiplyScalar(m(i, t)); else c.setHSL((i / N + t * 0.15) % 1, 1, 0.5).multiplyScalar(0.5); c.multiplyScalar(f); average.add(c); });
+  average.multiplyScalar(1 / N);
+  const n = SEG + 1; for (let j = 0; j <= ROWS; j++) { const k = .55 + .45 * Math.sin(Math.PI * j / ROWS); for (let s = 0; s < n; s++) { const x = s / SEG * N, i = Math.floor(x); tmp.copy(led[i % N]).lerp(led[(i + 1) % N], x - i); tints.setXYZ(j * n + s, tmp.r * 2.2 * k, tmp.g * 2.2 * k, tmp.b * 2.2 * k); } }
+  tints.needsUpdate = true; beam.color.copy(average); beam.intensity = 0.8; beam.visible = f > 0;
+  const p = $('room').value / 100; scene.environmentIntensity = 0.03 + p * 0.55; daylight.intensity = p * p * 3.2;
+  scene.background.set(0x050c10).lerp(tmp.set(0x4e8494), p); scene.fog.color.copy(scene.background);
+}
+function veil() {
+  const o = 1 - $('veil').value / 100 * 0.92, clear = o < 0.99;
+  for (const m of VEILED) { if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } m.opacity = o; m.depthWrite = !clear; m.side = clear ? THREE.DoubleSide : THREE.FrontSide; }
+  for (const s of solids) if (VEILED.includes(s.material)) s.castShadow = o > 0.5;
+  ring.material.transparent = clear; ring.material.opacity = Math.max(o, 0.35);
+}
+
+// --- Sounds: short whistles, the tune follows the emotion ---------------------------------------------
+const TUNES = { nod: [5, 9], headshake: [7, 2], greeting: [0, 7, 12], curious: [2, 5, 11], happy: [0, 4, 7, 12], laugh: [9, 5, 9, 5, 9], surprised: [0, 14], confused: [6, 3, 8], shy: [7, 5], sleepy: [5, 0, -5], scared: [12, 11, 12, 11], excited: [4, 7, 11, 14], thinking: [4, 4, 6] };
+let audio; function sing(g) { const n = TUNES[g]; if (!n) return; audio ??= new AudioContext(); audio.resume().catch(() => {}); let t = audio.currentTime + 0.05;
+  for (const k of n) { const o = audio.createOscillator(), v = audio.createGain(), f = 520 * 2 ** (k / 12); o.type = 'triangle'; o.frequency.setValueAtTime(f * .92, t); o.frequency.exponentialRampToValueAtTime(f, t + .07);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .02); v.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .18); t += .13; } }
+
+// --- Controls ------------------------------------------------------------------------------------------
+const COLOURS = { Sand: 0xdcc6a4, White: 0xeeebe2, 'Pebble grey': 0x9a9d9b, Vermilion: 0xef5a2c };
+function paint(n) { state.colour = n; for (const m of [mats.shell, mats.accent]) m?.color.set(COLOURS[n]); }
+const button = (txt, id) => `<button data-v="${id}" aria-pressed="false">${txt}</button>`;
+$('gestures').innerHTML = Object.entries(GESTURE_NAMES).filter(([k]) => gestures.gestures[k]).map(([k, n]) => button(n, k)).join('');
+$('colours').innerHTML = Object.keys(COLOURS).map(m => button(m, m)).join('');
+$('modes').innerHTML = Object.keys(MODES).map(m => button(m, m)).join('');
+$('poses').innerHTML = Object.keys(POSES).map(m => button(m, m)).join('');
+$('axes').innerHTML = AXES.map(a => `<label for="x-${a}">${AXIS_NAMES[a]}<input type="range" id="x-${a}" min="${mech.limits[a][0]}" max="${mech.limits[a][1]}" step="1" value="0"><output></output></label>`).join('');
+function buttons() {
+  for (const [id, v] of [['gestures', state.gesture], ['modes', state.light], ['poses', state.mode], ['colours', state.colour]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  $('b-xray').setAttribute('aria-pressed', $('veil').value > 50);
+}
+const onClick = (id, f) => $(id).addEventListener('click', e => { const v = e.target.dataset?.v; if (v) { f(v); buttons(); } });
+onClick('gestures', g => { state.gesture = g; state.t = 0; sing(g); });
+onClick('colours', paint); onClick('modes', m => { state.light = m; }); onClick('poses', m => { state.mode = m; });
+$('b-xray').onclick = () => { $('veil').value = $('veil').value > 50 ? 0 : 94; labels(); veil(); buttons(); };
+$('b-eye').onclick = e => { const a = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', a); $('eye').style.display = a ? 'block' : 'none'; };
+$('veil').oninput = () => { veil(); buttons(); };
+AXES.forEach((a, i) => { $('x-' + a).oninput = e => { if (state.mode !== 'manual') { state.manual = pos.map(Math.round); state.mode = 'manual'; } state.manual[i] = +e.target.value; state.gesture = null; buttons(); }; });
+const UNITS = { amplitude: v => '× ' + (+v).toFixed(2), speed: v => '× ' + (+v).toFixed(2), veil: v => v + '%', brightness: v => v + '%', warmth: v => v + ' K', room: v => v + '%' };
+function labels() { for (const k in UNITS) $(k).nextElementSibling.textContent = UNITS[k]($(k).value); }
+document.querySelector('aside').addEventListener('input', labels);
+
+// --- Ball and labels ------------------------------------------------------------------------------------
+const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R_BALL), pt = new THREE.Vector3(); let held = false, last = null, tipT = 0;
+const aim = e => { const b = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); raycaster.setFromCamera(mouse, cam); };
+renderer.domElement.addEventListener('pointerdown', e => { aim(e); const s = new THREE.Sphere(ball.position, R_BALL * 1.5); if (raycaster.ray.intersectsSphere(s)) { held = true; orbit.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); last = null; vBall.set(0, 0, 0); if (state.mode === 'manual') { state.mode = 'Follow the ball'; buttons(); } } }, true);
+renderer.domElement.addEventListener('pointermove', e => { aim(e);
+  if (held) { if (raycaster.ray.intersectPlane(plane, pt)) { const t = performance.now(); pt.x = limit(pt.x, -.6, .9); pt.z = limit(pt.z, -.8, .8); if (last) { const d = Math.max((t - last) / 1000, .004); vBall.lerp(pt.clone().sub(ball.position).divideScalar(d), .4).clampLength(0, 2.5); } rollBall(pt.clone().sub(ball.position)); last = t; } return; }
+  if (e.pointerType === 'touch' || e.buttons || performance.now() - tipT < 60) return; tipT = performance.now();
+  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.name ?? PARTS[h.object.userData.part]), b = $('tip');
+  b.style.display = n ? 'block' : 'none'; if (n) { b.textContent = n; b.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; b.style.top = Math.max(e.clientY, 44) + 'px'; } });
+const release = () => { if (!held) return; held = false; orbit.enabled = true; if (performance.now() - last > 80) vBall.set(0, 0, 0); };
+renderer.domElement.addEventListener('pointerup', release); renderer.domElement.addEventListener('pointercancel', release); renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+const axisR = new THREE.Vector3(), qR = new THREE.Quaternion();
+function rollBall(d) { d.y = 0; const l = d.length(); if (l < 1e-6) return; ball.position.add(d); axisR.set(d.z, 0, -d.x).divideScalar(l); ball.quaternion.premultiply(qR.setFromAxisAngle(axisR, l / R_BALL));
+  const m = 0.093 + R_BALL, p = ball.position; if (Math.abs(p.x) < m && Math.abs(p.z) < m) { if (m - Math.abs(p.x) < m - Math.abs(p.z)) { p.x = Math.sign(p.x || 1) * m; vBall.x *= -.6; } else { p.z = Math.sign(p.z || 1) * m; vBall.z *= -.6; } } }
+function freeBall(dt) { if (held || vBall.lengthSq() < 1e-5) return; rollBall(vBall.clone().multiplyScalar(dt)); vBall.multiplyScalar(Math.exp(-1.1 * dt));
+  const p = ball.position; if (p.x > .9 || p.x < -.6) { vBall.x *= -.7; p.x = limit(p.x, -.6, .9); } if (Math.abs(p.z) > .8) { vBall.z *= -.7; p.z = limit(p.z, -.8, .8); } }
+
+// --- Loop ----------------------------------------------------------------------------------------------
+let L = 1, H = 1;
+function resize() { L = innerWidth; H = innerHeight; const small = L <= 760, pw = small ? 0 : 336, ph = small ? H * .46 : 0;
+  renderer.setSize(L, H); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(L, H); cam.aspect = L / H; cam.fov = small ? 56 : 32; cam.setViewOffset(L, H, pw / 2, ph / 2, L, H); cam.updateProjectionMatrix();
+  const w = small ? 150 : 288, o = $('eye').style; o.width = w + 'px'; o.height = w * 9 / 16 + 'px'; o.left = small ? L - w - 12 + 'px' : '24px'; o.top = small ? '32px' : H - w * 9 / 16 - 24 + 'px'; }
+addEventListener('resize', resize);
+let before = performance.now(), time = 0;
+function frame(t) {
+  const dt = limit((t - before) / 1000, 0, .05); before = t; time += dt;
+  for (let i = 0; i < 4; i++) control(dt / 4); freeBall(dt); followPose(); lightUp(time); orbit.update();
+  AXES.forEach((a, i) => { const e = $('x-' + a); if (document.activeElement !== e || state.mode !== 'manual') e.value = pos[i]; e.nextElementSibling.textContent = Math.round(pos[i]) + '°'; });
+  composer.render(dt);
+  if ($('eye').style.display === 'block') { const b = $('eye').getBoundingClientRect(); renderer.setScissorTest(true); renderer.setScissor(b.left, H - b.bottom, b.width, b.height); renderer.setViewport(b.left, H - b.bottom, b.width, b.height); renderer.render(scene, eye); renderer.setScissorTest(false); renderer.setViewport(0, 0, L, H); }
+}
+function start() {
+  paint('Sand'); resize(); labels(); veil(); buttons(); renderer.setAnimationLoop(frame);
+}
+start();
+window.luxo = { eye, state, pos, ball, cam, orbit, renderer, lookAt };
+</script></body></html>

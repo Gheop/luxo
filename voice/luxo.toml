@@ -1,0 +1,9 @@
+# Lamp settings. All of them are optional.
+host = "skynet.local"          # machine running Ollama, reached over ssh; "" = local Ollama
+model = "qwen3:14b"
+name = "Luxo"
+wake_words = ["luxo", "luxor", "luxeau", "luco", "lukso", "la lampe"]   # includes common transcription mistakes
+attention_s = 25               # after an exchange, it answers without hearing its name again
+mic = ""                       # PipeWire source, "" = default microphone
+speaker = ""
+silence_ms = 700               # silence that ends a sentence

@@ -1,7 +1,7 @@
 [project]
-name = "luxo-cao"
+name = "luxo-cad"
 version = "0.1.0"
-description = "Maquette cotée de la lampe"
+description = "Dimensioned model of the lamp"
 requires-python = ">=3.12,<3.13"
 dependencies = ["build123d==0.15.0"]
 

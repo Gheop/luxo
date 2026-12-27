@@ -261,7 +261,7 @@ wheels = [
 ]
 
 [[package]]
-name = "luxo-cao"
+name = "luxo-cad"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

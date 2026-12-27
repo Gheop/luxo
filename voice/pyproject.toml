@@ -1,7 +1,7 @@
 [project]
-name = "luxo-voix"
+name = "luxo-voice"
 version = "0.1.0"
-description = "Conversation vocale de la lampe : oreille et voix locales, cerveau sur skynet"
+description = "Voice conversation for the lamp: local ears and voice, brain on an Ollama server"
 requires-python = ">=3.13,<3.14"
 dependencies = ["causette"]
 
