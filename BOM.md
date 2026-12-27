@@ -1,77 +1,77 @@
-# Liste d'achat
+# Bill of materials
 
-Prix relevés le 2026-12-27, TTC sauf mention, hors port. « Estimé » : pas de prix vérifié. Stocks à confirmer au moment de commander.
+Prices checked on 2026-12-27 for delivery to France, VAT included unless stated, shipping not included. "Estimated" means no checked price. Confirm stock before you order.
 
-## À commander
+## To order
 
-| Qté | Pièce | Prix | Où |
-|----:|-------|-----:|----|
-| 5 | Servo Waveshare ST3215, 12 V, 30 kg·cm (23,75 € pièce) | 118,75 € | [TinyTronics](https://www.tinytronics.nl/en/mechanics-and-actuators/motors/servomotors/waveshare-st3215-serial-bus-servo-30kg-continuous-and-360), 2 à 4 semaines ; [BotnRoll](https://www.botnroll.com/en/servos/5234-30kg-serial-bus-servo-high-precision-and-torque-with-programmable-360-degrees-magnetic-encoder-st3215.html) 23,90 €, stock non affiché |
-| 1 | Waveshare Bus Servo Adapter (A) | 11,99 € port compris | [Amazon.fr](https://www.amazon.fr/dp/B0CJ6TP3TP), vendu par Waveshare. Moins cher à l'unité ailleurs, mais pas livré : [OpenELAB](https://openelab.io/fr/products/waveshare-serial-bus-servo-driver-board) 4,76 € + 7,95 € de port, TinyTronics 5,75 € + 12 € HT |
-| 1 | reSpeaker Flex XVF3800, version **Circular-4** | 62,14 € | RobotShop EU (en réapprovisionnement), [OpenELAB](https://openelab.io/products/seeed-studio-respeaker-flex-xvf3800-circular-4-without-xiao-esp32s3) 60,85 € à confirmer (envois suspendus jusqu'au 6 janvier), ou [Seeed](https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Circular-4-p-6737.html) 54,90 $ hors port et taxes |
-| 1 | Caméra USB Arducam B0200, IMX291, 100°, carte 38 × 38 mm | 63,90 € | [Welectron](https://www.welectron.com/Arducam-B0200-1080P-Low-Light-Wide-Angle-USB-Camera-Module-with-Microphone-for-Computer_1) |
-| 1 | Convertisseur XL4015, 5 A, réglé à 5,1 V avant branchement | 8,25 € | [HackSpark](https://hackspark.fr/en/dc-dc-step-down/1049-step-down-xl4015-5a-75w-module-led-drive-lithium-battery-charger-with-voltmeter-ammeter-dcdc-stepdown.html), 51 × 26 × 14 mm à vérifier |
-| 1 | Anneau 32 LED WS2812B, Ø 111 mm extérieur, 93 mm intérieur | ≈ 8 € (8,75 $) | [Teask](https://teask.com/5v-32-leds-digital-ws2812b-programmable-pixel-led-light-ring.html), port affiché gratuit, envoi de Chine |
-| 1 | Haut-parleur Visaton FRS 5, 8 Ω | 10,85 € | Reichelt, via [Geizhals](https://geizhals.de/visaton-frs-5-8-ohm-a2425776.html) |
-| 1 | Alimentation 12 V 6 A, jack 5,5 × 2,1 mm | 17,20 € | [Le Club LED](https://www.leclubled.fr/transformateur-alimentation-led/268-alimentation-dc12-volts-72w-6a-avec-prise-jack-3800156662032.html), ou [LEICKE](https://www.amazon.fr/dp/B07FLZ1SGY) ≈ 21 € avec adaptateur 2,1 mm |
-| 4 | Roulement 6804-2RS, 20 × 32 × 7 (3,19 € pièce) | 12,76 € | [Lebonroulement](https://www.lebonroulement.com/tous-les-roulements-a-billes/71100-roulement-a-billes-6804-2rs.html) |
-| 1 + 2 | Butée AXK4565 et 2 rondelles AS4565 de 1 mm | 9,48 € | [Lebonroulement](https://www.lebonroulement.com/316010125-roulement-serie-axk-as-axw), même colis |
-| | **Sous-total relevé** | **≈ 323 €** | |
+| Qty | Part | Price | Where |
+|----:|------|------:|-------|
+| 5 | Waveshare ST3215 servo, 12 V, 30 kg·cm (€23.75 each) | €118.75 | [TinyTronics](https://www.tinytronics.nl/en/mechanics-and-actuators/motors/servomotors/waveshare-st3215-serial-bus-servo-30kg-continuous-and-360), 2 to 4 weeks; [BotnRoll](https://www.botnroll.com/en/servos/5234-30kg-serial-bus-servo-high-precision-and-torque-with-programmable-360-degrees-magnetic-encoder-st3215.html) €23.90, stock not shown |
+| 1 | Waveshare Bus Servo Adapter (A) | €11.99 with shipping | [Amazon.fr](https://www.amazon.fr/dp/B0CJ6TP3TP), sold by Waveshare. Cheaper elsewhere, but not once shipped: [OpenELAB](https://openelab.io/fr/products/waveshare-serial-bus-servo-driver-board) €4.76 + €7.95 shipping, TinyTronics €5.75 + €12 before VAT |
+| 1 | reSpeaker Flex XVF3800, **Circular-4** version | €62.14 | RobotShop EU (restocking), [OpenELAB](https://openelab.io/products/seeed-studio-respeaker-flex-xvf3800-circular-4-without-xiao-esp32s3) €60.85 to be confirmed (shipping paused until 6 January), or [Seeed](https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Circular-4-p-6737.html) $54.90 before shipping and taxes |
+| 1 | Arducam B0200 USB camera, IMX291, 100°, 38 × 38 mm board | €63.90 | [Welectron](https://www.welectron.com/Arducam-B0200-1080P-Low-Light-Wide-Angle-USB-Camera-Module-with-Microphone-for-Computer_1) |
+| 1 | XL4015 converter, 5 A, set to 5.1 V before wiring | €8.25 | [HackSpark](https://hackspark.fr/en/dc-dc-step-down/1049-step-down-xl4015-5a-75w-module-led-drive-lithium-battery-charger-with-voltmeter-ammeter-dcdc-stepdown.html), 51 × 26 × 14 mm to be checked |
+| 1 | 32-LED WS2812B ring, 111 mm outer and 93 mm inner diameter | ≈ €8 ($8.75) | [Teask](https://teask.com/5v-32-leds-digital-ws2812b-programmable-pixel-led-light-ring.html), free shipping advertised, sent from China |
+| 1 | Visaton FRS 5 speaker, 8 Ω | €10.85 | Reichelt, via [Geizhals](https://geizhals.de/visaton-frs-5-8-ohm-a2425776.html) |
+| 1 | 12 V 6 A power supply, 5.5 × 2.1 mm plug | €17.20 | [Le Club LED](https://www.leclubled.fr/transformateur-alimentation-led/268-alimentation-dc12-volts-72w-6a-avec-prise-jack-3800156662032.html), or [LEICKE](https://www.amazon.fr/dp/B07FLZ1SGY) ≈ €21 with a 2.1 mm adapter |
+| 4 | 6804-2RS bearing, 20 × 32 × 7 (€3.19 each) | €12.76 | [Lebonroulement](https://www.lebonroulement.com/tous-les-roulements-a-billes/71100-roulement-a-billes-6804-2rs.html) |
+| 1 + 2 | AXK4565 thrust bearing and two 1 mm AS4565 washers | €9.48 | [Lebonroulement](https://www.lebonroulement.com/316010125-roulement-serie-axk-as-axw), same parcel |
+| | **Subtotal, checked prices** | **≈ €323** | |
 
-## Petites fournitures (estimé)
+## Small supplies (estimated)
 
-| Qté | Pièce | Prix |
-|----:|-------|-----:|
-| 1 kg + 250 g | PETG mat sable (tout ce qui se voit) et PETG blanc (platine) ou naturel translucide (anneau bombé), plus un reste de noir pour l'intérieur | 45 € |
-| 14 | Inserts laiton M3 à chaud, perçage 4,2 mm | 20 € avec la visserie |
-| 32 + 14 | Vis M3 × 12 (moyeux, cou, plateau, assemblages) ; longueur à confirmer sur le premier servo | |
-| 16 + 20 | Vis M2 × 6 autotaraudeuses (servos dans les bras, trous de 1,6 mm) et M2/M2,5 × 6 (cartes) | |
-| 1 m | Tresse textile noire Ø 6 (coton ou polyester), extensible sur 7 mm | 5 € |
-| 1 m de chaque | Fil silicone souple multibrin : 2 × 0,5 mm² (12 V servos), 2 × 0,25 mm² (5 V LED), 2 × 0,14 mm² (signaux) | 8 € |
-| 52 cm | Plat acier 40 × 5 mm, coupé en 4 × 130 mm (lest) | 8 € |
-| 1 | Embase jack 5,5 × 2,1 de panneau, interrupteur à bascule 13 × 19 mm, interrupteur Ø 6 (coupure micro et caméra) | 6 € |
-| 1 | 74AHCT125 (signal LED en 5 V), condensateur 1000 µF, connecteurs JST | 8 € |
-| 1 | Active Cooler du Raspberry Pi 5 | 6 € |
-| 4 | Patins Ø 16 | 2 € |
-| | **Sous-total estimé** | **108 €** |
+| Qty | Part | Price |
+|----:|------|------:|
+| 1 kg + 250 g | Matte sand PETG (everything visible) and white PETG (light plate) or natural translucent PETG (domed ring), plus some leftover black for the inside | €45 |
+| 10 | M3 brass heat-set inserts, 4.2 mm hole | €20 with the screws |
+| 32 + 10 | M3 × 12 screws (hubs, neck, column, assembly); length to be confirmed on the first servo | |
+| 12 + 19 | M2 × 6 self-tapping screws (servos in the upper arm, 1.6 mm holes) and M2/M2.5 × 6 (boards, light plate) | |
+| 1 m | Black textile braid, Ø 6 (cotton or polyester), stretching over 7 mm | €5 |
+| 1 m each | Soft stranded silicone wire: 2 × 0.5 mm² (12 V servos), 2 × 0.25 mm² (5 V LEDs), 2 × 0.14 mm² (signals) | €8 |
+| 52 cm | 40 × 5 mm flat steel bar, cut into 4 × 130 mm (ballast) | €8 |
+| 1 | 5.5 × 2.1 panel jack, 13 × 19 mm rocker switch, Ø 6 switch (microphone and camera cut-off) | €6 |
+| 1 | 74AHCT125 (5 V LED signal), 1000 µF capacitor, JST connectors | €8 |
+| 1 | Raspberry Pi 5 Active Cooler | €6 |
+| 4 | Ø 16 feet | €2 |
+| | **Estimated subtotal** | **€108** |
 
-**Total : environ 431 €, plus le port** (une dizaine de boutiques : compter 40 à 60 €, estimé). On arrive donc à 471 à 491 €. Déjà là : Raspberry Pi 5, imprimante, PC avec carte graphique.
+**Total: about €431, plus shipping** (around ten shops: allow €40 to €60, estimated). That makes €471 to €491. Not included: Raspberry Pi 5, 3D printer, and a PC with a graphics card for the AI.
 
-## Faire baisser la note
+## Ways to spend less
 
-| Choix | Gain | Contrepartie |
-|-------|-----:|--------------|
-| Servos STS3215 12 V chez [WowRobo](https://shop.wowrobo.com/products/feetech-sts3215-servo-12v-30kg-high-torque-servo-for-so-arm100), 15,99 $ pièce | 45 à 50 € | Envoi hors Europe : délai, port et TVA à vérifier |
-| Servos Feetech ST3215-C047 chez [Seeed](https://www.seeedstudio.com/STS3215-30KG-Serial-Servo-p-6340.html), 22 $ pièce, dans le même colis que le micro | un port | Même boîtier 45,2 × 24,7 × 35 mm ; port et TVA connus seulement au panier |
-| Caméra IMX335 95 à 110° chez [AliExpress](https://www.aliexpress.com/w/wholesale-imx335-module.html), à partir de 8 $ | jusqu'à 50 € | Vérifier USB (pas MIPI), carte 38 × 38 mm, trous 28 × 28 mm |
+| Choice | Saving | Trade-off |
+|--------|-------:|-----------|
+| 12 V STS3215 servos from [WowRobo](https://shop.wowrobo.com/products/feetech-sts3215-servo-12v-30kg-high-torque-servo-for-so-arm100), $15.99 each | €45 to €50 | Ships from outside Europe: check delay, shipping and VAT |
+| Feetech ST3215-C047 servos from [Seeed](https://www.seeedstudio.com/STS3215-30KG-Serial-Servo-p-6340.html), $22 each, in the same parcel as the microphones | one shipping fee | Same 45.2 × 24.7 × 35 mm case; shipping and VAT only shown in the cart |
+| IMX335 camera, 95 to 110°, from [AliExpress](https://www.aliexpress.com/w/wholesale-imx335-module.html), from $8 | up to €50 | Check for USB (not MIPI), a 38 × 38 mm board and 28 × 28 mm holes |
 
-Descendre sous 300 € demanderait de retirer une fonction ou un axe : les 5 servos et le micro font à eux seuls 181 €.
+Going under €300 would mean removing a feature or an axis: the 5 servos and the microphones alone cost €181.
 
-À l'inverse, si le XL4015 chauffe trop, le [Pololu D36V50F5](https://www.tme.eu/si/en/details/pololu-4091/converter-modules/pololu/d36v50f5/) (47 €) est la version solide.
+If the XL4015 runs too hot, the [Pololu D36V50F5](https://www.tme.eu/si/en/details/pololu-4091/converter-modules/pololu/d36v50f5/) (€47) is the sturdier option.
 
-## Ordre conseillé
+## Suggested order
 
-1. **Micro et 2 servos**, avec l'adaptateur et l'alimentation (prix livré plus bas) : on valide l'écoute à 2 m et le bruit des servos, les deux risques du projet.
-2. Imprimer la colonne, le bras bas et un moyeu, régler le jeu avec les roulements.
-3. Le reste seulement si l'étape 1 plaît.
+1. **Microphones and 2 servos**, with the adapter and the power supply (delivered price below). This tests listening from 2 m away and servo noise, the two main risks.
+2. Print the column, the lower arm and a hub, then adjust the fit with the bearings.
+3. Buy the rest only if step 1 is convincing.
 
-## Première commande, prix livré relevé le 2026-12-27
+## First order, delivered price checked on 2026-12-27
 
-Chez Seeed, livré en France : micro (54,90 $) + 2 servos ST3215-C047 (44,00 $) + port « Direct Group Shipping, Duty Included » (13,33 $, 7 à 15 jours ouvrés) = **112,23 $**. En DHL, 124,97 $ plus environ 27 $ de taxes à la livraison. Même contenu chez OpenELAB : 116,32 € TTC hors port, en précommande.
+From Seeed, delivered to France: microphones ($54.90) + 2 ST3215-C047 servos ($44.00) + "Direct Group Shipping, Duty Included" ($13.33, 7 to 15 working days) = **$112.23**. With DHL: $124.97 plus about $27 of taxes on delivery.
 
-À ajouter : la carte Waveshare (11,99 €) et l'alimentation (17 à 21 €).
+Add the Waveshare adapter (€11.99) and the power supply (€17 to €21).
 
-OpenELAB affiche le port gratuit dès 100 € pour certains pays de l'UE (France à confirmer au panier), taxes comprises : 121,08 € avec la carte, micro et servos en précommande de 10 à 20 jours.
+OpenELAB advertises free shipping above €100 for some EU countries (France to be confirmed in the cart), taxes included: €121.08 with the adapter, microphones and servos on a 10 to 20 day pre-order.
 
-## Pièges
+## Pitfalls
 
-- La carte des servos accepte **12,6 V au maximum**. Un chargeur de PC portable (19 à 20 V) la détruirait. Un bloc 12 V de récupération convient : 3 A pour essayer 2 servos, 6 A pour la lampe entière.
-- Fiche d'alimentation en 5,5 × **2,1** mm, + au centre. La 5,5 × 2,5 mm lui ressemble et fait de mauvais contacts.
-- Les cartes Waveshare « ESP32 » et « HAT » sont d'autres modèles, le socle n'est pas prévu pour elles.
-- Botland (prix bas en tête des recherches) ne vend qu'aux entreprises.
-- Anneau de 32 LED : celui de Gleanntronics est affiché à 50 mm de diamètre. Il faut 110 à 112 mm.
-- ST3215 en **12 V** : une version 7,4 V existe, moins puissante.
-- reSpeaker Flex **Circular-4** : le reSpeaker XVF3800 rond de 100 mm n'entre pas dans le socle.
-- Le son doit sortir par la carte reSpeaker, sinon elle ne peut pas annuler la voix de la lampe.
-- Limiter les 32 LED à 1 A par logiciel : à fond elles tirent près de 2 A sur le 5 V partagé avec le Pi.
-- Un câble rond à 10 conducteurs du commerce est trop raide : il ferait ressort sur la tête. Des fils silicone séparés dans une tresse plient sans forcer.
+- The servo adapter accepts **12.6 V at most**. A laptop charger (19 to 20 V) would destroy it. A salvaged 12 V supply works: 3 A to try 2 servos, 6 A for the whole lamp.
+- The plug must be 5.5 × **2.1** mm, centre positive. The 5.5 × 2.5 mm one looks the same and makes poor contact.
+- The Waveshare "ESP32" and "HAT" boards are different models. The base is not designed for them.
+- Botland (often cheapest in search results) only sells to businesses.
+- 32-LED ring: the Gleanntronics one is listed at 50 mm in diameter. You need 110 to 112 mm.
+- Get the **12 V** ST3215: a weaker 7.4 V version exists.
+- Get the reSpeaker Flex **Circular-4**: the round 100 mm reSpeaker XVF3800 does not fit in the base.
+- Sound must play through the reSpeaker board, otherwise it cannot cancel the lamp's own voice.
+- Limit the 32 LEDs to 1 A in software: at full power they draw almost 2 A from the 5 V rail shared with the Pi.
+- An off-the-shelf 10-core round cable is too stiff and would pull on the head like a spring. Separate silicone wires in a braid bend freely.
