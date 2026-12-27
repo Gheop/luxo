@@ -47,7 +47,6 @@ Z_CARTES = 24.4                  # dessous des circuits imprimés
 
 Z_PALONNIER_TETE = 44.0          # au-dessus de l'axe du poignet
 Z_TETE = Z_PALONNIER_TETE + FACE # axe optique
-R_NUQUE = 30.0
 
 # Courses permises, en degrés autour du repos. Vérifiées sans collision par verifie.py.
 LIMITES = {"lacet": (-90, 90), "epaule": (-22, 50), "coude": (-92, 45), "poignet": (-40, 65), "roulis": (-80, 80)}
@@ -353,14 +352,37 @@ def cou():
     return c
 
 
+# Nuque et abat-jour suivent une seule courbe (x, rayon) : le joint, à X_JOINT, n'est qu'un trait.
+# Sous 34 mm de rayon jusqu'à x = 26, sinon la tête frotte sur le cou en tournant.
+PROFIL = [(-47, 27.0), (0, 30.2), (25, 33.6), (60, 62.6), (85, 81.0)]
+PENTES = [(1, 0.05), (1, 0.55)]     # à l'arrière et au bord
+X_JOINT, E_TETE = 14.0, 2.4
+A_VIS_PLATINE = (90, 210, 330)
+R_VIS_PLATINE = 43.0             # entre l'anneau de LED et le disque central, loin de la peau
+
+
+def plein_tete(e=0.0):
+    """Volume de la tête, rentré de e mm sous la surface ; ouvert devant."""
+    ext = Spline(*PROFIL, tangents=PENTES)
+    bord = ext
+    if e:
+        n = 60
+        pts = [(ext @ (i / n), ext % (i / n)) for i in range(n + 1)]
+        bord = Spline(*[(q.X + t.Y * e, q.Y - t.X * e) for q, t in pts])
+    (xa, ra), (xb, rb) = [((bord @ i).X, (bord @ i).Y) for i in (0, 1)]
+    v = revolve(make_face(Polyline((xb, rb), (xb, 0), (xa, 0), (xa, ra)) + bord), Axis.X)
+    x0 = PROFIL[0][0] + e
+    if e:
+        v &= boite(x0, 100, -100, 100, -100, 100)
+    v = fillet(v.edges().filter_by(lambda c: abs(c.center().X - x0) < 0.01).sort_by(lambda c: c.length)[-1:], 9 - e)
+    return Pos(0, 0, Z_TETE) * v
+
+
 def nuque():
     z = Z_TETE
-    n = cyl_x(R_NUQUE, -47, 14, 0, z)
-    n = fillet(n.faces().sort_by(Axis.X)[0].edges(), 14)
-    creux = cyl_x(R_NUQUE - 2.4, -44.4, 20, 0, z)
-    creux = fillet(creux.faces().sort_by(Axis.X)[0].edges(), 11.6)
-    n -= creux
-    dedans = cyl_x(R_NUQUE - 1, -45, 14, 0, z)
+    arriere = boite(-60, X_JOINT, -90, 90, z - 90, z + 90)
+    n = (plein_tete() - plein_tete(E_TETE)) & arriere
+    dedans = plein_tete(E_TETE / 2) & arriere
     berceau = boite(-39, 10, -15.2, 15.2, z - 30, z + 30) - boite(-S_AR - JEU, 20, -12.6, 12.6, z - 16.9, z + 16.9)
     berceau -= boite(-60, 20, -10.4, 10.4, z - 40, z + 40)            # les palonniers et la prise glissent ici
     berceau -= boite(-28, 2, -30, 30, z - 9, z + 9)
@@ -374,7 +396,6 @@ def nuque():
     return n
 
 
-PROFIL = [(14, 30), (28, 33.5), (44, 45.5), (60, 63), (76, 77.5), (85, 80.5)]
 # Les 32 LED sont espacées de 10 mm : il faut presque autant de recul pour que le diffuseur n'en montre aucune.
 X_DIFF, R_DIFF = 74.4, (41.0, 59.6)
 H_DIFF, E_DIFF = 7.5, 1.6         # hauteur du bombé, épaisseur de l'anneau
@@ -382,29 +403,26 @@ X_CAMERA = 59.1                  # face avant du circuit de la caméra
 
 
 def abat_jour():
-    ext = Spline(*[(x, r) for x, r in PROFIL], tangents=[(1, 0.05), (1, 0.12)])
-    p = [ext @ (i / 24) for i in range(25)]
-    n = [ext % (i / 24) for i in range(25)]
-    ep = 2.3
-    dedans = [(q.X + t.Y * ep, q.Y - t.X * ep) for q, t in zip(p, n)]
-    contour = [(q.X, q.Y) for q in p] + dedans[::-1]
-    face = make_face(Polyline(*contour, close=True))
-    a = Pos(0, 0, Z_TETE) * revolve(face, Axis.X)
+    avant = boite(X_JOINT, 90, -90, 90, Z_TETE - 90, Z_TETE + 90)
+    a = (plein_tete() - plein_tete(E_TETE)) & avant
+    dedans = plein_tete(E_TETE / 2)                                   # rien d'intérieur ne doit marquer la peau
     axe = lambda r, x0, x1: cyl_x(r, x0, x1, 0, Z_TETE)               # noqa: E731
-    a += axe(31.0, 14, 16.4) - axe(17, 0, 30)                         # cloison : ferme la nuque et bloque le servo
+    a += (axe(40, X_JOINT, 16.4) & dedans) - axe(17, 0, 30)           # cloison : ferme la nuque et bloque le servo
     a += axe(27.2, 11.6, 14.1) - axe(25.6, 0, 30)
     for y in (-11.4, 11.4):
         a += boite(S_AV + 0.3, 14.2, y - 1.2, y + 1.2, Z_TETE - 14, Z_TETE + 14)
+    a -= cyl_z(12.6, 20, 48)                                          # le cou tourne juste derrière
     for y in (-14, 14):                                               # passage des fils LED et caméra
         a -= cyl_x(4, 13, 30, y, Z_TETE + 14)
     for y in (-22.5, 22.5):
         a -= cyl_x(1.7, 0, 30, y, Z_TETE)
         a -= cyl_x(4.6, 0, 14, y, Z_TETE) + boite(0, 14, min(y, y * 1.4), max(y, y * 1.4), Z_TETE - 4.6, Z_TETE + 4.6)
-    a += (axe(61.5, 57, 60) - axe(53, 0, 80)) & axe(61.4, 0, 100)     # appui de la platine lumineuse
-    for i in range(4):
-        t = math.radians(45 + 90 * i)
-        a += cyl_x(3.4, 53, 60, 55.6 * math.cos(t), Z_TETE + 55.6 * math.sin(t))
-        a -= cyl_x(1.05, 53.5, 70, 55.6 * math.cos(t), Z_TETE + 55.6 * math.sin(t))
+    a += (axe(70, 57, 60) & dedans) - axe(53, 0, 80)                  # appui de la platine lumineuse
+    for t in A_VIS_PLATINE:
+        y, z = R_VIS_PLATINE * math.cos(math.radians(t)), Z_TETE + R_VIS_PLATINE * math.sin(math.radians(t))
+        voile = Pos(0, 0, Z_TETE) * Rot(t, 0, 0) * boite(38, 60, R_VIS_PLATINE, 64, -1.2, 1.2)
+        a += (cyl_x(3.4, 38, 60, y, z) + voile) & dedans
+        a -= cyl_x(1.05, 49, 70, y, z)
     return a
 
 
@@ -417,9 +435,8 @@ def platine_tete():
         for z in (-14, 14):
             p += cyl_x(3, X_CAMERA, 60.1, y, Z_TETE + z)
             p -= cyl_x(1.05, 50, 61.4, y, Z_TETE + z)
-    for i in range(4):
-        t = math.radians(45 + 90 * i)
-        p -= cyl_x(1.3, 50, 70, 55.6 * math.cos(t), Z_TETE + 55.6 * math.sin(t))
+    for t in map(math.radians, A_VIS_PLATINE):
+        p -= cyl_x(1.3, 50, 70, R_VIS_PLATINE * math.cos(t), Z_TETE + R_VIS_PLATINE * math.sin(t))
     return p - boite(50, 70, -6, 6, Z_TETE - 56.5, Z_TETE - 49)
 
 
@@ -431,8 +448,9 @@ def tourne(points):
 def vasque():
     """Fond de l'abat-jour : cerne l'anneau et s'emboîte sur la platine, sans vis visible."""
     x, r = X_DIFF, R_DIFF[1]
-    return tourne([(60.15, 58.75), (62.5, 58.75), (62.5, r + 0.3), (x - 1.5, r + 0.3), (x - 1.5, r - 1.2), (x - 0.1, r - 1.2), (x - 0.1, r + 0.2),
-                   (x + 1.5, r + 0.2), (81, 76.2), (79.2, 76.0), (x - 1, r + 2.2), (64.5, r + 1.9), (62.6, 60.2), (60.15, 59.9)])
+    v = tourne([(60.15, 58.75), (62.5, 58.75), (62.5, r + 0.3), (x - 1.5, r + 0.3), (x - 1.5, r - 1.2), (x - 0.1, r - 1.2), (x - 0.1, r + 0.2),
+                (x + 1.5, r + 0.2), (82, 79), (79.8, 79), (x - 1, r + 2.2), (64.5, r + 1.9), (62.6, 60.2), (60.15, 59.9)])
+    return v & plein_tete(E_TETE + JEU)
 
 
 def diffuseur():

@@ -47,6 +47,6 @@ if __name__ == "__main__":
         export_brep(Compound(tout[n][2].wrapped), CACHE / f"{n}.brep")
     index = {n: {"repere": r, "matiere": m, "volume_cm3": round(f.volume / 1000, 2)} for n, (r, m, f) in tout.items()}
     (CACHE / "index.json").write_text(json.dumps(index, indent=1))
-    with ProcessPoolExecutor(8, mp_context=get_context("spawn")) as p:
+    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as p:
         print(len(list(p.map(ecrit, choix))), "pièces écrites")
     step(index)

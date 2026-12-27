@@ -61,6 +61,7 @@ if "butées" in sys.argv:
     POSES = {"repos": {}} | poses_coins()
 
 PERMIS = set()
+PROCESSUS = 4                    # chacun garde les pièces en mémoire : à 20, 30 Go ne suffisent pas
 _formes = {}
 
 
@@ -130,8 +131,11 @@ def souple(args):
 
 if __name__ == "__main__":
     noms = list(INDEX)
+    choix = {n for n in sys.argv[1:] if n in INDEX}                       # seulement les couples qui touchent ces pièces
     taches = []
     for a, b in itertools.combinations(noms, 2):
+        if choix and not choix & {a, b}:
+            continue
         ra, rb = INDEX[a]["repere"], INDEX[b]["repere"]
         if frozenset((a, b)) in PERMIS or (a.startswith("x_") and b.startswith("x_") and ra == rb == "roulis"):
             continue
@@ -149,14 +153,14 @@ if __name__ == "__main__":
             utiles.append((p, a, b))
     print(len(taches), "couples,", len(utiles), "à calculer", flush=True)
     vus = {}
-    with ProcessPoolExecutor(10, mp_context=get_context("spawn")) as ex:
+    with ProcessPoolExecutor(PROCESSUS, mp_context=get_context("spawn")) as ex:
         for p, a, b, v, ou in ex.map(paire, utiles, chunksize=4):
             if v > SEUIL:
                 vus.setdefault((a, b), []).append((round(v, 1), p, ou))
     for (a, b), l in sorted(vus.items(), key=lambda x: -max(x[1])[0]):
         v, p, ou = max(l)
         print(f"{v:9.1f} mm³  {a} / {b}  [{p}{', +' + str(len(l) - 1) + ' poses' if len(l) > 1 else ''}]  dans le repère de {a} : {ou}")
-    with ProcessPoolExecutor(10, mp_context=get_context("spawn")) as ex:
+    with ProcessPoolExecutor(PROCESSUS, mp_context=get_context("spawn")) as ex:
         essais = [(p, "bras") for p in POSES] + [(a, "socle") for a in (-90, -45, 0, 45, 90)]
         mous = [v for l in ex.map(souple, essais) for v in l]
     for v in mous:

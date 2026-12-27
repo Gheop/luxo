@@ -119,7 +119,7 @@ if __name__ == "__main__":
     print(f"axe par axe : {n} positions, {len(vus)} couples se touchent")
     for k, x in vus.items():
         print("  ", *k, f"de {min(x)}° à {max(x)}°")
-    with ProcessPoolExecutor(10, mp_context=get_context("spawn")) as ex:
+    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as ex:
         r = list(ex.map(hasard, [(g, duree) for g in range(10)]))
     touches, gaine = [v for x in r for v in x[1]], [v for x in r for v in x[2]]
     print(f"au hasard : {sum(x[0] for x in r)} poses, {len(touches)} collisions, {len(gaine)} contacts de gaine")

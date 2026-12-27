@@ -18,7 +18,7 @@ def tourne(axe, a):
 
 
 TOUR = np.radians(np.arange(0, 360, 10))
-TETE = np.array([(x, r * np.cos(a), l.Z_TETE + r * np.sin(a)) for x, r in [(-38, 28), *l.PROFIL] for a in TOUR])
+TETE = np.array([(x, r * np.cos(a), l.Z_TETE + r * np.sin(a)) for x, r in [(-47, 19.6), *l.PROFIL] for a in TOUR])
 DEMI, HAUT = l.BASE / 2, l.Z_PONT + 0.3
 
 
