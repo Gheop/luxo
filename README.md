@@ -21,7 +21,7 @@ A 5-axis desk lamp that listens, answers and moves, inspired by Luxo Jr. You bui
 
 ## Run the simulator locally
 
-The simulator shows the lamp, its gestures, its light and its mechanics. It needs an internet connection, because Three.js comes from a CDN.
+The simulator shows the lamp, its gestures, its light and its mechanics. **Build the lamp** plays the assembly step by step. It needs an internet connection, because Three.js comes from a CDN.
 
 ```sh
 git clone https://github.com/Gheop/luxo.git
@@ -63,21 +63,22 @@ The settings are in `voice/luxo.toml`. All of them are optional.
 
 ## Hardware
 
-The full list, with prices and pitfalls, is in [BOM.md](BOM.md). Expect about €431 plus shipping, without the Raspberry Pi 5 and the printer.
+The full list, with prices and pitfalls, is in [BOM.md](BOM.md). Expect about €440 plus shipping, without the Raspberry Pi 5 and the printer.
 
 | Function | Part |
 |----------|------|
 | 5 axes (base, shoulder, elbow, wrist, head) | ST3215 servos, 12 V, 30 kg·cm peak, 10 kg·cm continuous |
 | Servo control | Waveshare Bus Servo Adapter (A) |
 | On-board computer | Raspberry Pi 5 |
-| Microphones | reSpeaker Flex XVF3800 Circular-4 |
+| Microphones | reSpeaker Flex XVF3800 Linear-4, a bar of 4 microphones behind the front face |
 | Camera | Arducam B0200, USB |
 | Light | 32 WS2812B LEDs behind a printed domed ring |
-| Speaker | Visaton FRS 5, 8 Ω |
+| Speaker | Visaton FRS 5, 8 Ω, at the rear, facing the table |
+| Ballast | 40 × 8 mm steel bar, 130 mm + 85 mm, 0.55 kg |
 
 ### Why these servos, and what is still unproven
 
-During gestures, the lamp needs 6.9 kg·cm at the shoulder and 6.6 kg·cm at the elbow. The worst pose at the limits needs 11.4 kg·cm (computed by `physics.py`). The project uses ST3215 servos because they are the cheapest that cover this. Four points still have to be judged on real parts:
+During gestures, the lamp needs 6.8 kg·cm at the shoulder and 6.5 kg·cm at the elbow. The worst pose at the limits needs 11.2 kg·cm (computed by `physics.py`). The project uses ST3215 servos because they are the cheapest that cover this. Four points still have to be judged on real parts:
 
 | Risk | What is known | Mitigation |
 |------|---------------|------------|
@@ -101,10 +102,21 @@ These servos are kept as references, to test if the ST3215 disappoints. The most
 
 The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. Nothing has been printed yet, so start with one joint to adjust the clearances.
 
-No glue is needed. Two joints need the right order:
+To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.github.io/luxo/). `cad/assembly.py` checks that each part can reach its place without hitting another one.
 
-1. **Column.** Bolt the column to the base servo through its open top. Drop the shoulder servo in. Close it with `column_cap`.
-2. **Head.** Fit the servo in `head_rear` and screw the shade on from the front. Screw the light plate in with 3 screws. Press `shade_liner`, the diffuser and the centre disc into place.
+No glue is needed. Keep these points in mind:
+
+- **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Crimp the plugs afterwards, because they do not fit through.
+- **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
+- **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
+- **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
+- **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
+
+### Movement limits
+
+The base turns ±120°. Beyond that, the cable sleeve rubs on the base servo.
+
+Start and stop gradually between two poses: 90°/s and 300°/s² at most. A sudden jump would tip the lamp over, whatever the ballast. `cad/stability.py` computes the margin.
 
 ## Change the mechanics
 
@@ -122,7 +134,11 @@ uv run python check.py all          # overlaps: gestures and limits
 uv run python check.py grid         # overlaps: intermediate poses
 uv run python clearance.py          # head to base distance, fails under 5 mm
 uv run --with python-fcl --with trimesh python sweep.py   # collisions on random poses
-uv run python physics.py            # torque and stability
+uv run python physics.py            # torque and balance
+uv run --with numpy python stability.py                   # does it stay on its feet while moving
+uv run python fasteners.py          # each screw: seat, clearance, grip
+uv run --with python-fcl --with trimesh python wiring.py    # room for wires and plugs
+uv run --with python-fcl --with trimesh python assembly.py  # assembly order, writes assembly.json
 ```
 
 To update the simulator, you need Blender and Node.js:
@@ -131,7 +147,7 @@ To update the simulator, you need Blender and Node.js:
 uv run python mechanics.py
 blender -b -P blender/scene.py -- renders
 npx @gltf-transform/cli meshopt ../simulator/raw.glb ../simulator/lamp.glb
-cp mechanics.json ../simulator/
+cp mechanics.json assembly.json ../simulator/
 ```
 
 `blender/scene.py` also writes `blender/lamp.blend`, where you can pose each joint by hand.
@@ -146,6 +162,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.1.0   | 2026-12-27 | Add movement limits, assembly animation, clip-in boards and the new checks; switch to the linear microphones |
 | 3.0.0   | 2026-12-27 | Rewrite in English, add the online simulator and assembly order |
 | 2.0.0   | 2026-12-27 | Restructure for GitHub, document hardware choices, servo risks and voice settings |
 | 1.0.2   | 2026-12-27 | Add balayage.py |
