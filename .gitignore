@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.playwright-mcp/
+*.blend1
+/cao/.cache/
+/cao/blender/maillages/
+/simulateur/brut.glb
+
+# Se refait avec blender/scene.py ; contient des chemins de la machine
+/cao/blender/lampe.blend
+/cao/blender/rendus/
+
+# Modèles des fabricants : licence MIT à part (Raspberry Pi) ou non précisée (Waveshare, Seeed).
+# cao/telecharge.py va les chercher à la source.
+/cao/composants/*.stl
+/cao/composants/servo_st3215.brep
+/cao/composants/respeaker_flex_*.brep
+/cao/composants/raspberry_pi_5.brep
