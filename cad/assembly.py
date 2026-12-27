@@ -88,6 +88,7 @@ def sequence():
     s.add("x_servo_wrist x_plug_wrist x_wire_wrist", "elbow", (100, 0, 0), bench=ARM)
     s.add("x_screws_wrist_servo_left", "elbow", (0, 40, 0), bench=ARM)
     s.add("x_screws_wrist_servo_right", "elbow", (0, -40, 0), bench=ARM)
+    s.add("wrist_cap", "elbow", (60, 0, 0), bench=ARM)
     s.add("x_bearing_elbow_left", "elbow", (0, 50, 0), bench=ARM)
     s.add("x_bearing_elbow_right", "elbow", (0, -50, 0), bench=ARM)
     s.step("Neck and head servo", "Screw the neck to the servo from below, then slide both into the rear shell.")

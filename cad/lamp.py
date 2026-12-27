@@ -394,16 +394,26 @@ def hub(side=1):
 
 
 # --- Upper arm (frame: elbow, +X towards the wrist) ----------------------------------------
-X_END = L_UPPER - 15.5
+WRIST_END = 13.3                     # the arm stops this far from the wrist axis, just behind the legs of the fork (radius 12.5)
+X_END = L_UPPER - WRIST_END
+R_NOSE, Y_NOSE = 20.3, 17.7           # the fork leaves 22 mm above the axis and 18.5 mm on each side
+NOSE_PEGS = [(y, z) for y in (-11, 11) for z in (-16.6, 16.6)]
 
 
 def upper_arm():
     """One piece. The elbow servo goes in from the rear (closed by the heel), the wrist servo from the front."""
     b = block(0, X_END, -Y_BODY, Y_BODY, -R_BODY, R_BODY) + cyl_y(R_BODY, -Y_BODY, Y_BODY)
-    b = soften(b, [e for e in b.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and e.center().X < X_END - 1])
+    # Below the wrist, the sides go on as a crescent around the round legs of the fork. Above, the legs need the room to swing.
+    b = (b + block(X_END - 1, L_UPPER, -Y_BODY, Y_BODY, -R_BODY, 0)).clean()
+    ends = (X_END, L_UPPER)
+    b = soften(b, [e for e in b.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and min(abs(e.center().X - x) for x in ends) > 0.05 and abs(e.center().Z) > 0.05])
+    b -= block(X_END, L_UPPER + 1, -19.5, 19.5, -40, 1) + cyl_y(WRIST_END, -40, -19, L_UPPER) + cyl_y(WRIST_END, 19, 40, L_UPPER)
+    b -= block(X_END - 0.6, X_END + 1, -40, -18.4, 13, 40) + block(X_END - 0.6, X_END + 1, 18.4, 40, 13, 40)   # the legs keep 5 degrees of margin past the limit
     b -= servo_pocket("front") + bearing_bores()
     b += crush_ribs()
-    b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (servo_pocket("front") + servo_screws())
+    b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (servo_pocket("front") + servo_screws() + block(11, 16.3, WIRE_FLOOR, 0, -9.6, 9.6))
+    for y, z in NOSE_PEGS:
+        b -= cyl_x(2.05, X_END - 9, X_END + 1, y, z)
     b -= block(34, 66, -9, 9, -9, 9) + block(34, L_UPPER - 34, WIRE_FLOOR, 9, -7, 7)   # wires join between the servos
     b -= block(38, 60, -3.6, 3.6, 8, 13)                              # and enter the sleeve above
     # The sleeve runs under the top skin, resting on the servos: thread it before fitting them.
@@ -414,6 +424,21 @@ def upper_arm():
         b -= Plane((x0, 0, z0), z_dir=(x1 - x0, 0, z1 - z0)).location * Cylinder(3.6, d + 6, align=BOTTOM)
         b -= Pos(x0, 0, z0) * Sphere(3.6)
     return b
+
+
+def wrist_cap():
+    """Rounded end of the arm: hides the wrist servo. Centred on the wrist axis, so the neck turns around it without touching.
+
+    Slides over the servo from the front and holds with 4 pegs pressed into the arm. Carries no load.
+    """
+    c = cyl_y(R_NOSE, -Y_NOSE, Y_NOSE) + block(-WRIST_END + 0.1, 0, -Y_NOSE, Y_NOSE, -R_NOSE, R_NOSE)
+    c &= block(-WRIST_END + 0.1, 40, -40, 40, -40, 40)
+    c = soften(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_NOSE) < 0.01 and e.center().X > -WRIST_END + 0.2 and abs(e.center().Z) + e.center().X > 10], (1.2, 0.8, 0.5))
+    c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
+    c -= cyl_y(10.3, -40, 40) + block(-60, 0, -40, 40, -10.3, 10.3)    # the horns
+    for y, z in NOSE_PEGS:
+        c += cyl_x(1.97, -WRIST_END - 8, -WRIST_END + 2, y, z)
+    return Pos(L_UPPER, 0, 0) * c
 
 
 def heel():
@@ -623,6 +648,7 @@ def parts():
         "hub_elbow_left": ("shoulder", "accent", Pos(L_LOWER, 0, 0) * hub(1)),
         "upper_arm": ("elbow", "shell", upper_arm()),
         "heel": ("elbow", "shell", heel()),
+        "wrist_cap": ("elbow", "shell", wrist_cap()),
         "neck": ("wrist", "shell", neck()),
         "head_rear": ("roll", "shell", head_rear()),
         "lampshade": ("roll", "shell", lampshade()),
