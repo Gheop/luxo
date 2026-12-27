@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Simulateur Luxo</title><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#17303a;--pan:#10252ee8;--encre:#f3efe4;--doux:#a9c0c4;--vif:#ff5a36;--balle:#ffcf33;--trait:#ffffff1c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none;outline:0}
+#vue{position:fixed;inset:0}
+header{position:fixed;left:24px;top:18px;pointer-events:none}
+h1{margin:0;font-size:40px;line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;color:var(--doux);max-width:34ch}
+aside{position:fixed;right:0;top:0;bottom:0;width:336px;overflow-y:auto;background:var(--pan);padding:18px 20px 28px;scrollbar-width:thin}
+h2{font-size:18px;margin:22px 0 10px;font-weight:700}h2:first-child{margin-top:0}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g.d{grid-template-columns:repeat(2,minmax(0,1fr))}
+button{font:inherit;font-size:15px;color:var(--encre);background:#ffffff12;border:0;border-radius:9px;min-height:44px;padding:4px 6px;cursor:pointer}
+button:hover{background:#ffffff24}button[aria-pressed=true]{background:var(--vif);color:#1b0a05;font-weight:700}
+:focus-visible{outline:2px solid var(--balle);outline-offset:2px}
+label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;min-height:38px;font-size:15px}
+output{text-align:right;font-variant-numeric:tabular-nums;color:var(--doux);font-size:14px}
+input[type=range]{width:100%;height:32px;accent-color:var(--vif);margin:0}
+#bulle{position:fixed;pointer-events:none;background:var(--encre);color:#10252e;padding:4px 10px;border-radius:7px;font-size:14px;transform:translate(14px,-120%);display:none;max-width:240px}
+#oeil{position:fixed;border:2px solid var(--encre);border-radius:4px;pointer-events:none;display:none}
+#oeil span{position:absolute;left:0;bottom:100%;font-size:14px;padding:2px 0}
+#attente{position:fixed;left:24px;bottom:24px;font-size:16px;color:var(--balle)}
+@media(max-width:760px){aside{top:54%;width:auto;left:0;padding:14px 16px 28px}h1{font-size:32px}header{left:16px;top:12px}header p{font-size:14px}}
+</style></head><body>
+<div id="vue"></div>
+<header><h1>Luxo</h1><p>Attrape la balle et lance-la : la lampe la suit du regard.</p></header>
+<div id="oeil"><span>Ce que voit sa caméra</span></div><div id="bulle"></div>
+<div id="attente" role="status">Chargement de la lampe…</div>
+<aside>
+<h2>Gestes</h2><div class="g" id="gestes"></div>
+<label for="ampleur">Ampleur<input type="range" id="ampleur" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
+<label for="vitesse">Vitesse<input type="range" id="vitesse" min="0.4" max="2" step="0.05" value="1"><output></output></label>
+<h2>Mécanique</h2>
+<label for="voile">Transparence<input type="range" id="voile" min="0" max="100" value="0"><output></output></label>
+<div class="g d"><button id="b-rayons" aria-pressed="false">Voir dedans</button><button id="b-oeil" aria-pressed="false">Vue caméra</button></div>
+<h2>Couleur du plastique</h2><div class="g d" id="couleurs"></div>
+<h2>Lumière</h2>
+<div class="g d" id="modes"></div>
+<label for="force">Intensité<input type="range" id="force" min="0" max="100" value="70"><output></output></label>
+<label for="teinte">Blanc<input type="range" id="teinte" min="2200" max="6500" step="100" value="2900"><output></output></label>
+<label for="piece">Pièce<input type="range" id="piece" min="0" max="100" value="45"><output></output></label>
+<h2>Posture</h2><div class="g d" id="postures"></div>
+<div id="axes"></div>
+</aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = i => document.getElementById(i), MM = 0.001, RAD = Math.PI / 180;
+const borneA = (v, a, b) => Math.max(a, Math.min(b, v));
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NOMS_GESTES = { nod: 'Oui', headshake: 'Non', greeting: 'Salut', curious: 'Curieux', happy: 'Content', laugh: 'Rire',
+  surprised: 'Surpris', confused: 'Perplexe', thinking: 'Réfléchit', listening: 'Écoute', shy: 'Timide', caring: 'Tendre',
+  scared: 'Peur', excited: 'Excité', sleepy: 'Fatigué', stretching: 'S’étire', scanning: 'Cherche', acknowledge: 'Compris',
+  dance_chill: 'Danse cool', dance_groove: 'Groove', dance_hype: 'Danse folle', dance_waltz: 'Valse', dance_jazz: 'Jazz' };
+const NOMS_AXES = { lacet: 'Rotation', epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet', roulis: 'Tête' };
+const POSTURES = { 'Suit la balle': null, 'Debout': [0, 0, 0, 0, 0], 'Éclaire le bureau': [0, 12, 14, 42, 0], 'Dort': [0, -22, 45, 15, 0], 'Se dresse': [0, 44, -92, 58, 0] };
+const PIECES = { socle: 'Socle', fond: 'Fond', platine_pi: 'Platine du Raspberry Pi', platine_audio: 'Platine audio et servos', berceau_lacet: 'Berceau du servo de rotation',
+  plateau: 'Plateau tournant', colonne: 'Colonne', bras_bas: 'Bras bas, d’un seul bloc', moyeu_epaule_d: 'Moyeu', moyeu_epaule_g: 'Moyeu', moyeu_coude_d: 'Moyeu', moyeu_coude_g: 'Moyeu',
+  bras_haut: 'Bras haut, d’un seul bloc', talon: 'Talon du bras haut', cou: 'Cou', nuque: 'Nuque', abat_jour: 'Abat-jour',
+  platine_tete: 'Support LED et caméra', diffuseur: 'Diffuseur', cache_camera: 'Disque central', vasque: 'Fond de l’abat-jour', x_servo_lacet: 'Servo ST3215, rotation', x_servo_epaule: 'Servo ST3215, épaule',
+  x_servo_coude: 'Servo ST3215, coude', x_servo_poignet: 'Servo ST3215, poignet', x_servo_roulis: 'Servo ST3215, tête', x_butee: 'Butée à aiguilles AXK4565',
+  x_roul_epaule_g: 'Roulement 6804', x_roul_epaule_d: 'Roulement 6804', x_roul_coude_g: 'Roulement 6804', x_roul_coude_d: 'Roulement 6804', x_raspberry_pi_5: 'Raspberry Pi 5',
+  x_respeaker_carte: 'reSpeaker Flex, carte audio', x_respeaker_micros: 'reSpeaker Flex, 4 micros', x_adaptateur_servo: 'Adaptateur de bus servo', x_convertisseur_5v: 'Convertisseur 12 V vers 5 V',
+  x_haut_parleur: 'Haut-parleur Visaton FRS 5', x_prise_dc: 'Prise 12 V', x_interrupteur: 'Interrupteur', x_coupure_micro: 'Coupure micro et caméra', x_lest: 'Lest en acier',
+  x_pieds: 'Patins', x_anneau_led: 'Anneau de 32 LED', x_camera: 'Caméra grand-angle' };
+
+// --- Scène ------------------------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$('vue').append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0, 1.6, 4.2);
+{ const p = new THREE.PMREMGenerator(renderer), e = new RoomEnvironment(); scene.environment = p.fromScene(e, 0.04).texture; e.dispose(); p.dispose(); }
+const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 20); cam.position.set(0.72, 0.40, 0.98);
+const orbite = new OrbitControls(cam, renderer.domElement);
+orbite.target.set(0.09, 0.17, 0); orbite.enableDamping = true; orbite.minDistance = 0.25; orbite.maxDistance = 2.4; orbite.maxPolarAngle = 1.62;
+const jour = new THREE.DirectionalLight(0xfff4e2, 1); jour.position.set(0.5, 1.3, 0.8); jour.castShadow = true;
+Object.assign(jour.shadow.camera, { left: -.6, right: .6, top: .6, bottom: -.6, near: .1, far: 3 }); jour.shadow.mapSize.set(2048, 2048); jour.shadow.normalBias = 0.002; jour.shadow.radius = 5;
+scene.add(jour);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x41717f, roughness: 0.75 }));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+
+// La balle : jaune, bande bleue, étoile rouge.
+const R_BALLE = 0.034, toile = document.createElement('canvas'); toile.width = 1024; toile.height = 512;
+{ const c = toile.getContext('2d'); c.fillStyle = '#ffc917'; c.fillRect(0, 0, 1024, 512); c.fillStyle = '#1d5fd1'; c.fillRect(0, 196, 1024, 120);
+  c.fillStyle = '#e2231a'; for (const x of [256, 768]) { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 44 : 112, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + r * Math.cos(a), 256 + r * Math.sin(a)); } c.fill(); } }
+const tex = new THREE.CanvasTexture(toile); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const balle = new THREE.Mesh(new THREE.SphereGeometry(R_BALLE, 48, 32), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+balle.position.set(0.32, R_BALLE, 0.16); balle.castShadow = balle.receiveShadow = true; scene.add(balle);
+const vBalle = new THREE.Vector3();
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, cam));
+const halo = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.6, 1.0); composer.addPass(halo); composer.addPass(new OutputPass());
+
+// --- Chargement ---------------------------------------------------------------------------------
+const [meca, gestes, glb] = await Promise.all([
+  fetch('mecanique.json').then(r => r.json()), fetch('gestes.json').then(r => r.json()),
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('lampe.glb', e => { $('attente').textContent = `Chargement de la lampe : ${(e.loaded / 1e6).toFixed(1)} Mo`; }),
+]).catch(e => { $('attente').textContent = 'La lampe n’a pas pu être chargée. Recharge la page.'; throw e; });
+$('attente').remove();
+const AXES = gestes.axes, monde = new THREE.Group(); monde.rotation.x = -Math.PI / 2; scene.add(monde); monde.add(glb.scene);   // Z vers le haut, comme la CAO
+const rep = { base: glb.scene.getObjectByName('lampe') ?? glb.scene }; for (const a of AXES) { rep[a] = glb.scene.getObjectByName('axe_' + a); rep[a].rotation.set(0, 0, 0); }   // au-delà de 90°, Euler relu du fichier ajoute des demi-tours sur x et z
+const parts = [...new Set(meca.cable.map(c => c[0]).filter(r => r.includes('*')))].map(r => { const [a, f] = r.split('*'), [parent, p, axe] = meca.articulations[a], g = rep[r] = new THREE.Group(); g.position.set(...p.map(v => v * MM)); rep[parent].add(g); return [g, a, axe, +f]; });   // la gaine s'enroule autour des axes
+const mats = {}, solides = [];
+glb.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; mats[o.material.name] = o.material; solides.push(o);
+  let p = o; while (p && !PIECES[p.name]) p = p.parent; o.userData.piece = p?.name; });
+mats.diffuseur.visible = false;   // remplacé par l'anneau lumineux, coloré LED par LED
+const VOILES = ['coque', 'accent', 'sombre', 'diffuseur', 'blanc'].map(n => mats[n]).filter(Boolean);
+
+// Anneau lumineux : un disque percé, coloré LED par LED.
+const N = 32, SEG = 128, RANGS = 16, anneau = new THREE.Mesh(new THREE.RingGeometry(meca.r_anneau[0] * MM, meca.r_anneau[1] * MM, SEG, RANGS), new THREE.MeshStandardMaterial({ color: 0x4a4947, roughness: .18, vertexColors: true }));
+anneau.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb;'); };   // la couleur des sommets éclaire au lieu de teindre
+{ const p = anneau.geometry.attributes.position, [a, b] = meca.r_anneau, m = (a + b) / 2, d = (b - a) / 2; for (let i = 0; i < p.count; i++) p.setZ(i, (meca.h_anneau + .3) * MM * Math.sqrt(Math.max(0, 1 - ((Math.hypot(p.getX(i), p.getY(i)) / MM - m) / d) ** 2))); anneau.geometry.computeVertexNormals(); }
+const teintes = new THREE.BufferAttribute(new Float32Array(anneau.geometry.attributes.position.count * 3), 3); anneau.geometry.setAttribute('color', teintes);
+anneau.rotation.set(0, Math.PI / 2, 0); anneau.position.set((meca.x_anneau - .3) * MM, 0, meca.z_tete * MM); rep.roulis.add(anneau);
+const faisceau = new THREE.SpotLight(0xffffff, 1, 3, 58 * RAD, 0.75, 2); faisceau.position.set((meca.x_anneau + 3) * MM, 0, meca.z_tete * MM); faisceau.target.position.set(1, 0, meca.z_tete * MM);
+faisceau.castShadow = true; faisceau.shadow.mapSize.set(1024, 1024); faisceau.shadow.camera.near = 0.02; faisceau.shadow.normalBias = 0.002; faisceau.shadow.radius = 6; rep.roulis.add(faisceau, faisceau.target);
+const oeil = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 10); oeil.position.set((meca.x_anneau + 3) * MM, 0, meca.z_tete * MM); rep.roulis.add(oeil);
+oeil.up.set(0, 0, 1); { const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)); oeil.quaternion.setFromRotationMatrix(m); }
+
+// Câbles : redessinés à chaque pose.
+const cables = [0x111315].map(c => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); m.castShadow = true; m.userData.nom = 'Gaine unique : servos, LED et caméra'; monde.add(m); solides.push(m); return m; });
+const versMonde = (r, p, v) => monde.worldToLocal(rep[r].localToWorld(v.set(p[0] * MM, p[1] * MM, p[2] * MM)));
+function suitLaPose() {
+  monde.updateMatrixWorld(true);
+  cables.forEach((m, i) => { const pts = meca.cable.map(([r, p]) => versMonde(r, [p[0], p[1] + 0, p[2]], new THREE.Vector3()));
+    m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 160, 3.3 * MM, 12); });
+}
+
+// --- Commande : la même logique que sur le Raspberry Pi ------------------------------------------------
+const V_MAX = 120;   // °/s, la limite retenue pour les servos
+const etat = { mode: 'Suit la balle', manuel: [0, 0, 0, 0, 0], geste: null, t: 0, repos: 0, lum: 'Fixe' };
+const pos = [0, 0, 0, 0, 0], vit = [0, 0, 0, 0, 0];
+function borne(p) {
+  const q = AXES.map((a, i) => borneA(p[i], ...meca.limites[a]));
+  q[2] = borneA(q[2], meca.min_epaule_coude - q[1], meca.max_epaule_coude - q[1]);
+  q[3] = Math.min(q[3], meca.max_coude_poignet - q[2], meca.max_plongee - q[1] - q[2]); return q;
+}
+const [, [, , ZE],] = meca.articulations.epaule, L1 = meca.articulations.coude[1][0], L2 = meca.articulations.poignet[1][0], A1 = -meca.articulations.epaule[3], A2 = meca.articulations.poignet[3];
+function regarde(cible) {   // cible en mm, Z vers le haut
+  const lacet = Math.atan2(cible.y, cible.x) / RAD, r = Math.hypot(cible.x, cible.y); let t = 20, e = 0, c = 0;
+  for (let i = 0; i < 12; i++) {
+    e = borneA(t * 0.12, -10, 10); c = borneA(t * 0.35, -15, 26);
+    const x = L1 * Math.cos((A1 - e) * RAD) + L2 * Math.cos((A2 - e - c) * RAD) + meca.z_tete * Math.sin(t * RAD);
+    const z = ZE + L1 * Math.sin((A1 - e) * RAD) + L2 * Math.sin((A2 - e - c) * RAD) + meca.z_tete * Math.cos(t * RAD);
+    t += 0.6 * (borneA(Math.atan2(z - cible.z, Math.max(r - x, 1)) / RAD, -50, 80) - t);
+  }
+  return [lacet, e, c, t - e - c, 0];
+}
+function imageGeste(g, t) {
+  const f = t * 1000 / g.pas_ms, i = Math.floor(f); if (i >= g.images.length - 1) return null;
+  return g.images[i].map((v, k) => v + (g.images[i + 1][k] - v) * (f - i));
+}
+function commande(dt) {
+  const base = etat.mode === 'manuel' ? etat.manuel : POSTURES[etat.mode] ?? regarde({ x: balle.position.x / MM, y: -balle.position.z / MM, z: balle.position.y / MM });
+  let plus = null; const amp = +$('ampleur').value, vts = +$('vitesse').value;
+  if (etat.geste) { etat.t += dt * vts; plus = imageGeste(gestes.gestes[etat.geste], etat.t); if (!plus) { etat.geste = null; etat.repos = 0; boutons(); } }
+  if (!plus && etat.mode !== 'manuel' && !calme) { etat.repos += dt; const g = gestes.gestes.idle, d = (g.images.length - 1) * g.pas_ms / 1000; plus = imageGeste(g, etat.repos % d); }   // respiration
+  const but = borne(base.map((v, i) => v + (plus ? plus[i] * (etat.geste ? amp : 0.6) : 0)));
+  for (let i = 0; i < 5; i++) {
+    const w = 13; vit[i] += (w * w * (but[i] - pos[i]) - 2 * w * vit[i]) * dt; vit[i] = borneA(vit[i], -V_MAX, V_MAX); pos[i] += vit[i] * dt;
+  }
+  AXES.forEach((a, i) => { const [, , axe, repos] = meca.articulations[a]; rep[a].rotation[axe] = (repos + pos[i]) * RAD; });
+  for (const [g, a, axe, f] of parts) g.rotation[axe] = rep[a].rotation[axe] * f;
+}
+
+// --- Lumière --------------------------------------------------------------------------------------
+function kelvin(k) { const t = k / 100, c = new THREE.Color();   // approximation de Tanner Helland
+  const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332, v = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.1 * (t - 60) ** -0.0755, b = t >= 66 ? 255 : 138.52 * Math.log(t - 10) - 305.04;
+  return c.setRGB(...[r, v, b].map(x => borneA(x, 0, 255) / 255), THREE.SRGBColorSpace); }
+const led = Array.from({ length: N }, () => new THREE.Color()), moyenne = new THREE.Color(), tmp = new THREE.Color();
+const MODES = { Fixe: () => 1, Respire: (i, t) => 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(t * 1.6)), Réfléchit: (i, t) => { const d = ((i / N - t * 0.7) % 1 + 1) % 1; return 0.08 + 1.6 * Math.max(0, d - 0.55) / 0.45; }, 'Arc-en-ciel': null };
+function eclaire(t) {
+  const blanc = kelvin(+$('teinte').value), f = $('force').value / 100, m = MODES[etat.lum]; moyenne.setRGB(0, 0, 0);
+  led.forEach((c, i) => { if (m) c.copy(blanc).multiplyScalar(m(i, t)); else c.setHSL((i / N + t * 0.15) % 1, 1, 0.5).multiplyScalar(0.5); c.multiplyScalar(f); moyenne.add(c); });
+  moyenne.multiplyScalar(1 / N);
+  const n = SEG + 1; for (let j = 0; j <= RANGS; j++) { const k = .55 + .45 * Math.sin(Math.PI * j / RANGS); for (let s = 0; s < n; s++) { const x = s / SEG * N, i = Math.floor(x); tmp.copy(led[i % N]).lerp(led[(i + 1) % N], x - i); teintes.setXYZ(j * n + s, tmp.r * 2.2 * k, tmp.g * 2.2 * k, tmp.b * 2.2 * k); } }
+  teintes.needsUpdate = true; faisceau.color.copy(moyenne); faisceau.intensity = 0.8; faisceau.visible = f > 0;
+  const p = $('piece').value / 100; scene.environmentIntensity = 0.03 + p * 0.55; jour.intensity = p * p * 3.2;
+  scene.background.set(0x050c10).lerp(tmp.set(0x4e8494), p); scene.fog.color.copy(scene.background);
+}
+function voile() {
+  const o = 1 - $('voile').value / 100 * 0.92, clair = o < 0.99;
+  for (const m of VOILES) { if (m.transparent !== clair) { m.transparent = clair; m.needsUpdate = true; } m.opacity = o; m.depthWrite = !clair; m.side = clair ? THREE.DoubleSide : THREE.FrontSide; }
+  for (const s of solides) if (VOILES.includes(s.material)) s.castShadow = o > 0.5;
+  anneau.material.transparent = clair; anneau.material.opacity = Math.max(o, 0.35);
+}
+
+// --- Sons : de petits sifflements, l'intonation suit l'émotion ---------------------------------------------
+const CHANTS = { nod: [5, 9], headshake: [7, 2], greeting: [0, 7, 12], curious: [2, 5, 11], happy: [0, 4, 7, 12], laugh: [9, 5, 9, 5, 9], surprised: [0, 14], confused: [6, 3, 8], shy: [7, 5], sleepy: [5, 0, -5], scared: [12, 11, 12, 11], excited: [4, 7, 11, 14], thinking: [4, 4, 6] };
+let audio; function chante(g) { const n = CHANTS[g]; if (!n) return; audio ??= new AudioContext(); audio.resume().catch(() => {}); let t = audio.currentTime + 0.05;
+  for (const k of n) { const o = audio.createOscillator(), v = audio.createGain(), f = 520 * 2 ** (k / 12); o.type = 'triangle'; o.frequency.setValueAtTime(f * .92, t); o.frequency.exponentialRampToValueAtTime(f, t + .07);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .02); v.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .18); t += .13; } }
+
+// --- Commandes ------------------------------------------------------------------------------------------
+const COULEURS = { Sable: 0xdcc6a4, Blanc: 0xeeebe2, 'Gris galet': 0x9a9d9b, Vermillon: 0xef5a2c };
+function peint(n) { etat.couleur = n; for (const m of [mats.coque, mats.accent]) m?.color.set(COULEURS[n]); }
+const bouton = (txt, id) => `<button data-v="${id}" aria-pressed="false">${txt}</button>`;
+$('gestes').innerHTML = Object.entries(NOMS_GESTES).filter(([k]) => gestes.gestes[k]).map(([k, n]) => bouton(n, k)).join('');
+$('couleurs').innerHTML = Object.keys(COULEURS).map(m => bouton(m, m)).join('');
+$('modes').innerHTML = Object.keys(MODES).map(m => bouton(m, m)).join('');
+$('postures').innerHTML = Object.keys(POSTURES).map(m => bouton(m, m)).join('');
+$('axes').innerHTML = AXES.map(a => `<label for="x-${a}">${NOMS_AXES[a]}<input type="range" id="x-${a}" min="${meca.limites[a][0]}" max="${meca.limites[a][1]}" step="1" value="0"><output></output></label>`).join('');
+function boutons() {
+  for (const [id, v] of [['gestes', etat.geste], ['modes', etat.lum], ['postures', etat.mode], ['couleurs', etat.couleur]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  $('b-rayons').setAttribute('aria-pressed', $('voile').value > 50);
+}
+const clic = (id, f) => $(id).addEventListener('click', e => { const v = e.target.dataset?.v; if (v) { f(v); boutons(); } });
+clic('gestes', g => { etat.geste = g; etat.t = 0; chante(g); });
+clic('couleurs', peint); clic('modes', m => { etat.lum = m; }); clic('postures', m => { etat.mode = m; });
+$('b-rayons').onclick = () => { $('voile').value = $('voile').value > 50 ? 0 : 94; textes(); voile(); boutons(); };
+$('b-oeil').onclick = e => { const a = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', a); $('oeil').style.display = a ? 'block' : 'none'; };
+$('voile').oninput = () => { voile(); boutons(); };
+AXES.forEach((a, i) => { $('x-' + a).oninput = e => { if (etat.mode !== 'manuel') { etat.manuel = pos.map(Math.round); etat.mode = 'manuel'; } etat.manuel[i] = +e.target.value; etat.geste = null; boutons(); }; });
+const UNITES = { ampleur: v => '× ' + (+v).toFixed(2).replace('.', ','), vitesse: v => '× ' + (+v).toFixed(2).replace('.', ','), voile: v => v + ' %', force: v => v + ' %', teinte: v => v + ' K', piece: v => v + ' %' };
+function textes() { for (const k in UNITES) $(k).nextElementSibling.textContent = UNITES[k]($(k).value); }
+document.querySelector('aside').addEventListener('input', textes);
+
+// --- Balle et étiquettes ------------------------------------------------------------------------------------
+const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R_BALLE), pt = new THREE.Vector3(); let tenue = false, der = null, bulleT = 0;
+const vise = e => { const b = renderer.domElement.getBoundingClientRect(); souris.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); rayon.setFromCamera(souris, cam); };
+renderer.domElement.addEventListener('pointerdown', e => { vise(e); const s = new THREE.Sphere(balle.position, R_BALLE * 1.5); if (rayon.ray.intersectsSphere(s)) { tenue = true; orbite.enabled = false; renderer.domElement.setPointerCapture(e.pointerId); der = null; vBalle.set(0, 0, 0); if (etat.mode === 'manuel') { etat.mode = 'Suit la balle'; boutons(); } } }, true);
+renderer.domElement.addEventListener('pointermove', e => { vise(e);
+  if (tenue) { if (rayon.ray.intersectPlane(plan, pt)) { const t = performance.now(); pt.x = borneA(pt.x, -.6, .9); pt.z = borneA(pt.z, -.8, .8); if (der) { const d = Math.max((t - der) / 1000, .004); vBalle.lerp(pt.clone().sub(balle.position).divideScalar(d), .4).clampLength(0, 2.5); } roule(pt.clone().sub(balle.position)); der = t; } return; }
+  if (e.pointerType === 'touch' || e.buttons || performance.now() - bulleT < 60) return; bulleT = performance.now();
+  const clair = $('voile').value > 30, h = rayon.intersectObjects(solides, false).find(h => !(clair && VOILES.includes(h.object.material))), n = h && (h.object.userData.nom ?? PIECES[h.object.userData.piece]), b = $('bulle');
+  b.style.display = n ? 'block' : 'none'; if (n) { b.textContent = n; b.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; b.style.top = Math.max(e.clientY, 44) + 'px'; } });
+const lache = () => { if (!tenue) return; tenue = false; orbite.enabled = true; if (performance.now() - der > 80) vBalle.set(0, 0, 0); };
+renderer.domElement.addEventListener('pointerup', lache); renderer.domElement.addEventListener('pointercancel', lache); renderer.domElement.addEventListener('pointerleave', () => { $('bulle').style.display = 'none'; });
+const axeR = new THREE.Vector3(), qR = new THREE.Quaternion();
+function roule(d) { d.y = 0; const l = d.length(); if (l < 1e-6) return; balle.position.add(d); axeR.set(d.z, 0, -d.x).divideScalar(l); balle.quaternion.premultiply(qR.setFromAxisAngle(axeR, l / R_BALLE));
+  const m = 0.093 + R_BALLE, p = balle.position; if (Math.abs(p.x) < m && Math.abs(p.z) < m) { if (m - Math.abs(p.x) < m - Math.abs(p.z)) { p.x = Math.sign(p.x || 1) * m; vBalle.x *= -.6; } else { p.z = Math.sign(p.z || 1) * m; vBalle.z *= -.6; } } }
+function balleLibre(dt) { if (tenue || vBalle.lengthSq() < 1e-5) return; roule(vBalle.clone().multiplyScalar(dt)); vBalle.multiplyScalar(Math.exp(-1.1 * dt));
+  const p = balle.position; if (p.x > .9 || p.x < -.6) { vBalle.x *= -.7; p.x = borneA(p.x, -.6, .9); } if (Math.abs(p.z) > .8) { vBalle.z *= -.7; p.z = borneA(p.z, -.8, .8); } }
+
+// --- Boucle ----------------------------------------------------------------------------------------------
+let L = 1, H = 1;
+function taille() { L = innerWidth; H = innerHeight; const petit = L <= 760, pw = petit ? 0 : 336, ph = petit ? H * .46 : 0;
+  renderer.setSize(L, H); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(L, H); cam.aspect = L / H; cam.fov = petit ? 56 : 32; cam.setViewOffset(L, H, pw / 2, ph / 2, L, H); cam.updateProjectionMatrix();
+  const w = petit ? 150 : 288, o = $('oeil').style; o.width = w + 'px'; o.height = w * 9 / 16 + 'px'; o.left = petit ? L - w - 12 + 'px' : '24px'; o.top = petit ? '32px' : H - w * 9 / 16 - 24 + 'px'; }
+addEventListener('resize', taille);
+let avant = performance.now(), temps = 0;
+function image(t) {
+  const dt = borneA((t - avant) / 1000, 0, .05); avant = t; temps += dt;
+  for (let i = 0; i < 4; i++) commande(dt / 4); balleLibre(dt); suitLaPose(); eclaire(temps); orbite.update();
+  AXES.forEach((a, i) => { const e = $('x-' + a); if (document.activeElement !== e || etat.mode !== 'manuel') e.value = pos[i]; e.nextElementSibling.textContent = Math.round(pos[i]) + '°'; });
+  composer.render(dt);
+  if ($('oeil').style.display === 'block') { const b = $('oeil').getBoundingClientRect(); renderer.setScissorTest(true); renderer.setScissor(b.left, H - b.bottom, b.width, b.height); renderer.setViewport(b.left, H - b.bottom, b.width, b.height); renderer.render(scene, oeil); renderer.setScissorTest(false); renderer.setViewport(0, 0, L, H); }
+}
+function demarre() {
+  peint('Sable'); taille(); textes(); voile(); boutons(); renderer.setAnimationLoop(image);
+}
+demarre();
+window.luxo = { oeil, etat, pos, balle, cam, orbite, renderer, regarde };
+</script></body></html>
