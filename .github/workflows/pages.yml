@@ -1,0 +1,35 @@
+name: Simulateur
+
+on:
+  push:
+    branches: [main]
+    paths: [simulateur/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    # Pages demande un abonnement payant sur un dépôt privé : la tâche attend qu'il soit public.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: simulateur
+      - id: deploiement
+        uses: actions/deploy-pages@v5
