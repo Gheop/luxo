@@ -18,26 +18,110 @@ Prices checked on 2026-12-27 for delivery to France, VAT included unless stated,
 | 1 + 2 | AXK4565 thrust bearing and two 1 mm AS4565 washers | €9.48 | [Lebonroulement](https://www.lebonroulement.com/316010125-roulement-serie-axk-as-axw), same parcel |
 | | **Subtotal, checked prices** | **≈ €323** | |
 
-## Small supplies (estimated)
+## Screws, wires and connectors
 
-| Qty | Part | Price |
-|----:|------|------:|
-| 1 kg + 250 g | Matte sand PETG (everything visible) and white PETG (light plate) or natural translucent PETG (domed ring), plus some leftover black for the inside | €45 |
-| 10 | M3 brass heat-set inserts, 4.2 mm hole | €20 with the screws |
-| 42 + 4 | M3 screws. In the inserts: 4 × 12 mm (bottom plate), 6 × 10 mm (base servo, shade). In the servos: 16 × 10 mm (hubs), 8 × 8 mm (column, head), 8 × 6 mm (neck). In the plastic: 2 × 5 mm (microphones), 2 × 6 mm (speaker) | |
-| 3 + 8 | 3 M2.5 × 8 screws (light plate), 4 M2 × 8 (wrist servo) and 4 M2 × 4 (camera) | |
-| 1 m | Black textile braid, Ø 6 (cotton or polyester), stretching over 7 mm | €5 |
-| 1 m each | Soft stranded silicone wire: 2 × 0.5 mm² (12 V servos), 2 × 0.25 mm² (5 V LEDs), 2 × 0.14 mm² (signals) | €8 |
-| 22 cm | 40 × **8** mm flat steel bar, cut into 130 mm + 85 mm (ballast). Sold by the metre in DIY shops, for example [Brico Dépôt](https://www.bricodepot.fr/p/3760003022351/media.bricodepot.fr) at €9.10 | €9 |
-| 2 + 1 | Short USB-A to right-angle USB-C cables (microphone board, servo adapter), and the camera's own USB cable | €8 |
-| 2 | 5-way lever connectors (12 V and ground) | €2 |
-| 1 | 5.5 × 2.1 panel jack, Ø 6 switch (microphone and camera cut-off). No power switch: shut the Raspberry Pi down, then unplug | €4 |
-| 1 | 74AHCT125 (5 V LED signal), 1000 µF capacitor, JST connectors | €8 |
-| 1 | Raspberry Pi 5 Active Cooler | €6 |
-| 4 | Ø 16 feet | €2 |
-| | **Estimated subtotal** | **€117** |
+The quantities are the exact number that the lamp uses, counted in the CAD model. Buy a few spares. "≈" means an estimated price.
 
-**Total: about €440, plus shipping** (around ten shops: allow €40 to €60, estimated). That makes €480 to €500. Not included: Raspberry Pi 5, 3D printer, and a PC with a graphics card for the AI.
+### Screws and inserts
+
+All M3 and M2.5 screws are button heads (ISO 7380): the caps and the feet have no room for a taller head.
+
+| Qty | Screw | Where it goes |
+|----:|-------|---------------|
+| 4 | M3 × 12 | Bottom plate, through the feet, into inserts |
+| 4 | M3 × 10 | Base servo cradle, into inserts |
+| 2 | M3 × 10 | Lampshade, into inserts |
+| 16 | M3 × 10 | Hubs, into the horns of the shoulder and elbow servos |
+| 4 | M3 × 8 | Column, into the horn of the base servo |
+| 4 | M3 × 8 | Neck, into the horn of the head servo |
+| 8 | M3 × 6 | Neck, into the horns of the wrist servo |
+| 2 | M3 × 6 | Speaker ring, into the plastic |
+| 2 | M3 × 5 | Microphones, into the plastic |
+| 3 | M2.5 × 8 | Light plate, into the plastic |
+| 4 | M2 × 8 | Wrist servo, into its case |
+| 4 | M2 × 4 | Camera, into the plastic |
+| 10 | M3 brass heat-set insert, for a 4.2 mm hole | 4 for the bottom plate, 4 for the cradle, 2 for the shade |
+
+To order: 22 M3 × 10, 10 M3 × 6, 8 M3 × 8, 4 M3 × 12, 2 M3 × 5. An M3 button-head assortment (≈ €15 with the small sizes) and a bag of inserts (≈ €6) cover everything.
+
+### Wire
+
+Use **22 AWG (0.33 mm²) silicone wire, 1.4 mm outside**, for everything that goes through the arms. It bends freely, and 22 AWG is the thickest wire that the [servo contacts](https://uk.rs-online.com/web/p/crimp-contacts/1888776) accept. Use 20 AWG only inside the base.
+
+| Cut | Length | Between |
+|-----|-------:|---------|
+| 3 wires (12 V, ground, data) | 20 cm | servo adapter and base servo |
+| 3 wires | 30 cm | servo adapter and shoulder servo |
+| 3 wires | 48 cm | shoulder and elbow servos |
+| 3 wires | 18 cm | elbow and wrist servos |
+| 3 wires | 30 cm | wrist and head servos |
+| 2 wires (5 V, ground) | 100 cm | converter and LED ring |
+| 1 wire (LED data) | 100 cm | level shifter and LED ring |
+| 1 wire (LED data) | 20 cm | Raspberry Pi and level shifter |
+| 2 wires | 25 cm | speaker and microphone board |
+| 20 AWG, red and black | 1 m of each | jack, lever connectors, servo adapter, converter, Raspberry Pi |
+
+The lengths include the slack for the movements and 10 cm to open the base. The camera keeps its own 1 m cable, 13 cm longer than its route.
+
+### Connectors and small parts
+
+| Qty | Part | Price | Where |
+|----:|------|------:|-------|
+| 3 × 3 m | 22 AWG silicone wire, red, black and white | €5.40 | [Audiophonics](https://www.audiophonics.fr/fr/mono-conducteur/fil-de-cablage-multibrins-silicone-22awg-033mm-noir-p-11951.html), €0.60 a unit, assumed to be 1 m |
+| 2 × 1 m | 20 AWG silicone wire, red and black | ≈ €3 | same shop, to be checked |
+| 60 cm | Black expandable PET braid, 3 to 10 mm | €4.92 for 5 m | [RS](https://fr.rs-online.com/web/p/gaines-electriques/0408243), check that it is black |
+| 10 + 30 | Molex 50-37-5033 housings (5264 series, 3 way) and 08-70-1040 contacts, or compatible ones | ≈ €5 | [CPC](https://cpc.farnell.com/molex/50-37-5033/crimp-housing-2-5mm-3way/dp/CN14225), or a "5264 3P" kit |
+| 2 | 5-way lever connector (12 V and ground) | ≈ €2 | DIY shop |
+| 1 | 5.5 × **2.1** mm panel jack | ≈ €2 | |
+| 1 | MTS-202 toggle switch, double pole, Ø 6 bushing: cuts the microphones and the camera | €3.29 | [eBay](https://www.ebay.de/itm/134633028612) |
+| 1 | SN74AHCT125N level shifter (3.3 V to 5 V for the LEDs) | €1.00 | [TinyTronics](https://www.tinytronics.nl/en/components/ics-and-microcontroller-chips/ics/sn74ahct125n-4-channel-level-converter-3.3v-to-5v-14-pin-dip), with the servos |
+| 1 + 1 + 1 | 24 × 14 mm piece of perfboard, 330 Ω resistor (LED data), 1000 µF 10 V capacitor (LED supply) | ≈ €3 | |
+| 4 | Female jumper contacts, for the Raspberry Pi header: two 5 V pins and two ground pins | ≈ €1 | |
+| 2 | USB-A to **right-angle** USB-C cable, 25 to 30 cm, thin (microphone board, servo adapter) | ≈ €8 | |
+| 1 | Raspberry Pi 5 Active Cooler | ≈ €6 | |
+| 4 | Ø 16 × 6 mm rubber foot with a screw hole | ≈ €2 | |
+| 1 set | Heat-shrink tube: Ø 2 and 3 for the joints, Ø 9 for the ends of the braid | ≈ €3 | |
+| 22 cm | 40 × **8** mm flat steel bar, cut into 130 mm + 85 mm (ballast) | €9.10 | [Brico Dépôt](https://www.bricodepot.fr/p/3760003022351/media.bricodepot.fr), sold by the metre |
+| 1 kg + 250 g | Matte sand PETG (everything visible) and white PETG (light plate) or natural translucent PETG (domed ring), plus some leftover black for the inside | ≈ €45 | |
+| | **Subtotal, screws included** | **≈ €125** | |
+
+**Total: about €450, plus shipping** (allow €40 to €60, estimated): €490 to €510. That is at the edge of the €500 budget; see below for ways to spend less. Not included: Raspberry Pi 5 and its microSD card, 3D printer, tools, and a PC with a graphics card for the AI.
+
+In the box already: the 20 cm ribbon cable of the microphones, and the 1 m USB cable of the camera.
+
+### Tools
+
+- Soldering iron, also used to press the inserts in
+- Crimping pliers for small open-barrel contacts, 22 to 28 AWG (≈ €25 if you have none)
+- Hex keys: 2 mm (M3), 1.5 mm (M2.5) and 1.3 mm (M2)
+- Multimeter, to set the converter to 5.1 V before you connect anything
+- Hacksaw and file for the steel bar
+- Grease for the thrust bearing
+
+## Sort the parts into bags
+
+One bag for each group of assembly steps, as in a construction set. Press **Build the lamp** in the [simulator](https://gheop.github.io/luxo/) to follow the steps.
+
+| Bag | Printed parts | Bought parts |
+|-----|---------------|--------------|
+| **1. Base shell** | `base_shell`, `yaw_cradle` | 8 inserts, microphones and 2 M3 × 5, toggle switch, jack, 1 servo, 4 M3 × 10 |
+| **2. Column** | `column`, `column_cap` | thrust bearing and 2 washers, 4 M3 × 8, 1 servo, 2 bearings, braid with its wires |
+| **3. Lower arm** | `lower_arm`, 2 `hub_shoulder` | nothing: the screws are in bag 6 |
+| **4. Upper arm** | `upper_arm`, `heel`, `wrist_cap` | 2 servos, 4 M2 × 8, 2 bearings |
+| **5. Head** | `neck`, `head_rear`, `lampshade`, `light_plate`, `shade_liner`, `diffuser`, `camera_cover` | 1 servo, 2 inserts, 4 M3 × 8, 2 M3 × 10, LED ring, camera and 4 M2 × 4, 3 M2.5 × 8 |
+| **6. Joints** | 2 `hub_elbow`, all the `caps_` | 16 M3 × 10, 8 M3 × 6 |
+| **7. Bottom** | `bottom_plate`, `speaker_ring` | steel bars, speaker and 2 M3 × 6, Raspberry Pi and cooler, servo adapter, microphone board, converter, level shifter, 2 lever connectors, USB cables, 4 feet, 4 M3 × 12 |
+
+## Before you wire
+
+- **Number the servos first.** They all leave the factory with the same address. Connect them one at a time and give them addresses 1 to 5.
+- **Crimp after threading.** A finished servo plug does not fit through the arms. The camera plug may not fit either: push its 4 contacts out of the plastic housing, thread the cable, then put them back in the same order.
+- **Fit the horns of the wrist servo last**, from the sides, after `wrist_cap`.
+- **Wire the toggle switch into the 5 V wire of both USB cables**, microphones on one pole and camera on the other.
+- **Lower the torque limit of the servos to 60 %.** Holding the lamp in its most extreme pose takes 11.5 kg·cm out of 30, and the gestures 7. One servo draws 2.7 A when it stalls, and four of them share the same plug, rated for 3 A.
+- **Allow full USB power on the Raspberry Pi**: add `usb_max_current_enable=1` to `config.txt`, because it is powered through its header.
+
+To check on delivery: the horns and screws supplied with the servos, the thread of the holes in the servo case (M2), and the plug of the speaker output on the microphone board, which can also be soldered.
 
 ## Ways to spend less
 

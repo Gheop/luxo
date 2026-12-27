@@ -63,7 +63,7 @@ The settings are in `voice/luxo.toml`. All of them are optional.
 
 ## Hardware
 
-The full list, with prices and pitfalls, is in [BOM.md](BOM.md). Expect about €440 plus shipping, without the Raspberry Pi 5 and the printer.
+The full list is in [BOM.md](BOM.md): each screw, wire length and connector, sorted into bags like a construction set, with prices and pitfalls. Expect about €450 plus shipping, without the Raspberry Pi 5 and the printer.
 
 | Function | Part |
 |----------|------|
@@ -163,6 +163,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.1.2   | 2026-12-27 | Point to the complete parts list and update the budget |
 | 3.1.1   | 2026-12-27 | Add print settings for the loaded parts |
 | 3.1.0   | 2026-12-27 | Add movement limits, assembly animation, clip-in boards and the new checks; switch to the linear microphones |
 | 3.0.0   | 2026-12-27 | Rewrite in English, add the online simulator and assembly order |
