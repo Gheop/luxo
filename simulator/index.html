@@ -73,15 +73,15 @@ const PARTS = { base_shell: "Base shell",
   pi_tray: "Raspberry Pi tray",
   audio_tray: "Audio and servo tray",
   yaw_cradle: "Base servo cradle",
-  turntable: "Turntable",
-  column: "Column",
-  lower_arm: "Lower arm, one room",
+  column: "Column and turntable, one piece",
+  column_cap: "Column cap",
+  lower_arm: "Lower arm, one piece",
   hub_shoulder_right: "Hub",
   hub_shoulder_left: "Hub",
   hub_elbow_right: "Hub",
   hub_elbow_left: "Hub",
-  upper_arm: "Upper arm, one room",
-  heel: "Upper arm heel",
+  upper_arm: "Upper arm, one piece",
+  heel: "Upper arm cap",
   neck: "Neck",
   head_rear: "Rear shell",
   lampshade: "Shade",
@@ -171,7 +171,7 @@ const eye = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 10); eye.position.set(
 eye.up.set(0, 0, 1); { const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)); eye.quaternion.setFromRotationMatrix(m); }
 
 // Cables: redrawn for every pose.
-const cables = [0x111315].map(c => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); m.castShadow = true; m.userData.name = 'Single sleeve: servos, LEDs and camera'; world.add(m); solids.push(m); return m; });
+const cables = [0x111315].map(c => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); m.castShadow = true; m.userData.label = 'Single sleeve: servos, LEDs and camera'; world.add(m); solids.push(m); return m; });
 const toWorld = (r, p, v) => world.worldToLocal(frames[r].localToWorld(v.set(p[0] * MM, p[1] * MM, p[2] * MM)));
 function followPose() {
   world.updateMatrixWorld(true);
@@ -275,7 +275,7 @@ renderer.domElement.addEventListener('pointerdown', e => { aim(e); const s = new
 renderer.domElement.addEventListener('pointermove', e => { aim(e);
   if (held) { if (raycaster.ray.intersectPlane(plane, pt)) { const t = performance.now(); pt.x = limit(pt.x, -.6, .9); pt.z = limit(pt.z, -.8, .8); if (last) { const d = Math.max((t - last) / 1000, .004); vBall.lerp(pt.clone().sub(ball.position).divideScalar(d), .4).clampLength(0, 2.5); } rollBall(pt.clone().sub(ball.position)); last = t; } return; }
   if (e.pointerType === 'touch' || e.buttons || performance.now() - tipT < 60) return; tipT = performance.now();
-  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.name ?? PARTS[h.object.userData.part]), b = $('tip');
+  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.label ?? PARTS[h.object.userData.part]), b = $('tip');
   b.style.display = n ? 'block' : 'none'; if (n) { b.textContent = n; b.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; b.style.top = Math.max(e.clientY, 44) + 'px'; } });
 const release = () => { if (!held) return; held = false; orbit.enabled = true; if (performance.now() - last > 80) vBall.set(0, 0, 0); };
 renderer.domElement.addEventListener('pointerup', release); renderer.domElement.addEventListener('pointercancel', release); renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });

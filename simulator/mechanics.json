@@ -1,7 +1,7 @@
 {
- "unite": "mm",
- "articulations": {
-  "lacet": [
+ "unit": "mm",
+ "joints": {
+  "yaw": [
    "base",
    [
     0,
@@ -11,8 +11,8 @@
    "z",
    0
   ],
-  "epaule": [
-   "lacet",
+  "shoulder": [
+   "yaw",
    [
     0,
     0,
@@ -21,8 +21,8 @@
    "y",
    -133.9650386240384
   ],
-  "coude": [
-   "epaule",
+  "elbow": [
+   "shoulder",
    [
     137.01722081548726,
     0,
@@ -31,8 +31,8 @@
    "y",
    91.80331514485246
   ],
-  "poignet": [
-   "coude",
+  "wrist": [
+   "elbow",
    [
     98.10413294046282,
     0,
@@ -41,8 +41,8 @@
    "y",
    42.16172347918596
   ],
-  "roulis": [
-   "poignet",
+  "roll": [
+   "wrist",
    [
     0,
     0,
@@ -52,39 +52,39 @@
    0
   ]
  },
- "limites": {
-  "lacet": [
+ "limits": {
+  "yaw": [
    -90,
    90
   ],
-  "epaule": [
+  "shoulder": [
    -22,
    50
   ],
-  "coude": [
+  "elbow": [
    -92,
    45
   ],
-  "poignet": [
+  "wrist": [
    -40,
    65
   ],
-  "roulis": [
+  "roll": [
    -80,
    80
   ]
  },
- "max_coude_poignet": 60,
- "max_plongee": 95,
- "max_epaule_coude": 70,
- "min_epaule_coude": -57,
- "z_tete": 62.525,
- "x_anneau": 75.9,
- "r_anneau": [
+ "max_elbow_wrist": 60,
+ "max_dive": 95,
+ "max_shoulder_elbow": 70,
+ "min_shoulder_elbow": -57,
+ "z_head": 62.525,
+ "x_ring": 75.9,
+ "r_ring": [
   41.0,
   59.6
  ],
- "h_anneau": 7.5,
+ "h_ring": 7.5,
  "cable": [
   [
    "base",
@@ -95,7 +95,7 @@
    ]
   ],
   [
-   "lacet*0.6",
+   "yaw*0.6",
    [
     -20,
     0,
@@ -103,31 +103,31 @@
    ]
   ],
   [
-   "lacet",
+   "yaw",
    [
-    -16.6,
+    -15.2,
     0,
     51
    ]
   ],
   [
-   "lacet",
+   "yaw",
    [
-    -17,
+    -15.2,
     0,
-    60
+    64.0
    ]
   ],
   [
-   "lacet",
+   "yaw",
    [
     -31,
     0,
-    70
+    75
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     14,
     0,
@@ -135,7 +135,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     24,
     0,
@@ -143,7 +143,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     32,
     0,
@@ -151,7 +151,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     56,
     0,
@@ -159,7 +159,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     80,
     0,
@@ -167,7 +167,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     93,
     0,
@@ -175,7 +175,7 @@
    ]
   ],
   [
-   "epaule",
+   "shoulder",
    [
     110,
     0,
@@ -183,7 +183,7 @@
    ]
   ],
   [
-   "coude*0",
+   "elbow*0",
    [
     0,
     0,
@@ -191,7 +191,7 @@
    ]
   ],
   [
-   "coude*0.2",
+   "elbow*0.2",
    [
     0,
     0,
@@ -199,7 +199,7 @@
    ]
   ],
   [
-   "coude*0.4",
+   "elbow*0.4",
    [
     0,
     0,
@@ -207,7 +207,7 @@
    ]
   ],
   [
-   "coude*0.6",
+   "elbow*0.6",
    [
     0,
     0,
@@ -215,7 +215,7 @@
    ]
   ],
   [
-   "coude*0.8",
+   "elbow*0.8",
    [
     0,
     0,
@@ -223,7 +223,7 @@
    ]
   ],
   [
-   "coude",
+   "elbow",
    [
     0,
     0,
@@ -231,7 +231,7 @@
    ]
   ],
   [
-   "coude",
+   "elbow",
    [
     15,
     0,
@@ -239,7 +239,7 @@
    ]
   ],
   [
-   "coude",
+   "elbow",
    [
     28,
     0,
@@ -247,7 +247,7 @@
    ]
   ],
   [
-   "coude",
+   "elbow",
    [
     55,
     0,
@@ -255,7 +255,7 @@
    ]
   ],
   [
-   "coude",
+   "elbow",
    [
     61,
     0,
@@ -263,7 +263,7 @@
    ]
   ],
   [
-   "roulis",
+   "roll",
    [
     -68,
     0,
@@ -271,7 +271,7 @@
    ]
   ],
   [
-   "roulis",
+   "roll",
    [
     -64,
     0,
@@ -279,7 +279,7 @@
    ]
   ],
   [
-   "roulis",
+   "roll",
    [
     -41,
     0,

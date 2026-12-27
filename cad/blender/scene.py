@@ -13,7 +13,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 MECH = json.loads((HERE.parent / "mechanics.json").read_text())

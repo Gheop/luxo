@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
-                       Line, export_step, export_stl, extrude, fillet, import_brep, make_face, revolve,
-                       RectangleRounded, Circle, Rectangle)
+                       extrude, fillet, import_brep, make_face, revolve,
+                       RectangleRounded)
 
 HERE = Path(__file__).resolve().parent
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -220,28 +220,34 @@ def yaw_cradle():
 
 
 # --- Pivot and shoulder column ------------------------------------------------------------
-def turntable():
-    p = cyl_z(R_CUP - 0.6, Z_THRUST + H_THRUST, Z_DECK) + cyl_z(10.4, Z_THRUST + 0.02, Z_DECK)
-    p += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK) - cyl_z(19.6, Z_THRUST, Z_THRUST + H_THRUST)
-    for x, y in bolt_circle():
-        p -= cyl_z(1.7, 40, 70, x, y) + cyl_z(3.1, Z_DECK - 3.4, 70, x, y)
-    for x in (-26, 26):
-        for y in (-13, 13):
-            p -= cyl_z(2.1, 50, 70, x, y)
-    return p - block(-21, -11.5, -7, 7, 40, 70)
+CABLE_EXIT, R_PASSAGE = ((-15.2, 64.0), (-31, 75)), 4.8
 
 
 def column():
-    """One piece. The shoulder servo goes in from below, before the turntable is screwed on."""
+    """Turntable and shoulder in one piece. Bolt it to the yaw horn through the servo pocket, then drop the shoulder
+    servo in from the top and close with the cap: no screw shows, and the lower arm's side plates hide the sides.
+    """
     ze = SHOULDER[1]
-    c = block(-R_BODY, R_BODY, -Y_BODY, Y_BODY, Z_DECK + 0.05, ze) + cyl_y(R_BODY, -Y_BODY, Y_BODY, 0, ze)
-    c = soften(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and e.center().Z > Z_DECK + 1])
-    c += Pos(0, 0, Z_DECK + 0.05) * extrude(RectangleRounded(61, 34, 5), 4) & cyl_z(33.8, 0, 70)
-    c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * (servo_pocket("rear") + servo_screws()) + bearing_bores())
-    for x in (-26, 26):
+    c = block(-R_BODY, R_BODY, -Y_BODY, Y_BODY, Z_DECK - 1, ze) + cyl_y(R_BODY, -Y_BODY, Y_BODY, 0, ze)
+    c = soften(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and e.center().Z > Z_DECK])
+    c += cyl_z(R_CUP - 0.6, Z_THRUST + H_THRUST, Z_DECK)
+    c = soften(c, [e for e in c.edges() if abs(e.center().Z - Z_DECK) < 0.01 and e.length < 60 and max(abs(e.center().X), abs(e.center().Y)) < 27], (2.0, 1.5, 1.0))
+    c += cyl_z(10.4, Z_THRUST + 0.02, Z_DECK)
+    c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK) - cyl_z(19.6, Z_THRUST, Z_THRUST + H_THRUST)
+    c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket("front") + bearing_bores())
+    for x in (-1, 1):                                                 # crush ribs: they take up the play, so no side screw
         for y in (-13, 13):
-            c -= cyl_z(1.7, 50, 70, x, y) + cyl_z(3.0, Z_DECK + 3, 75, x, y)
-    return c - block(-R_BODY - 12, -8, -7, 7, 50, 69)               # cable exit towards the arm
+            c += block(*sorted((x * (S_WIDTH / 2 - 0.05), x * (S_WIDTH / 2 + 1))), y - 0.5, y + 0.5, ze - S_REAR - 1, ze - 22)
+    for x, y in bolt_circle():
+        c -= cyl_z(1.7, 40, 70, x, y) + cyl_z(3.1, Z_DECK - 3.4, 70, x, y)
+    # Round cable passage: up through the turntable, then out of the rear face along the sleeve.
+    c -= block(-15, -8, -5, 5, Z_DECK, 69)                            # the shoulder servo's own wires join in here
+    (x0, z0), (x1, z1) = CABLE_EXIT
+    c -= cyl_z(4.3, 40, z0, x0) + Pos(x0, 0, z0) * Sphere(4.3)
+    c -= Plane((x0, 0, z0), z_dir=(x1 - x0, 0, z1 - z0)).location * Cylinder(R_PASSAGE, 40, align=BOTTOM)
+    mouth = [e for e in c.edges() if abs(e.center().X + R_BODY) < 0.01 and abs(e.center().Y) < 1 and e.center().Z < 80
+             and abs(e.bounding_box().min.X + R_BODY) < 0.01]
+    return soften(c, mouth, (1.2, 0.8, 0.5))
 
 
 Z_TUNNEL = 11.4
@@ -249,7 +255,7 @@ Z_SLEEVE = 15.7                   # inside the upper arm, just above the servos
 UPPER_SLEEVE = [(15, 27), (28, Z_SLEEVE), (55, Z_SLEEVE), (61, 27)]
 # Sleeve path: (frame, x, z). "elbow*0.5" is a frame centred on the elbow and turned by half its angle,
 # so the sleeve wraps around the joint instead of cutting through it.
-ARM_CABLE = [("yaw", -17, 60), ("yaw", -31, 70), ("shoulder", 14, 38), ("shoulder", 24, 20), ("shoulder", 32, Z_TUNNEL), ("shoulder", 56, Z_TUNNEL),
+ARM_CABLE = [*(("yaw", *p) for p in CABLE_EXIT), ("shoulder", 14, 38), ("shoulder", 24, 20), ("shoulder", 32, Z_TUNNEL), ("shoulder", 56, Z_TUNNEL),
               ("shoulder", 80, Z_TUNNEL), ("shoulder", 93, 20), ("shoulder", 110, 32), ("elbow*0", 0, 36), ("elbow*0.2", 0, 37), ("elbow*0.4", 0, 38),
               ("elbow*0.6", 0, 38), ("elbow*0.8", 0, 37), ("elbow", 0, 35)] + [("elbow", x, z) for x, z in UPPER_SLEEVE] + [
               ("roll", -68, Z_HEAD - 28), ("roll", -64, Z_HEAD - 11), ("roll", -41, Z_HEAD - 11)]
@@ -265,7 +271,7 @@ def sleeve_frame(name, pose, frames):
 def cable(yaw=0.0):
     """Centre line of the sleeve (Ø 6.6) from base to column; it twists between the fixed and turning sides."""
     r = lambda radius, a, z: (-radius * math.cos(math.radians(a)), -radius * math.sin(math.radians(a)), z)  # noqa: E731
-    return [(-20, 0, 24), r(20.0, 0.25 * yaw, 33), r(19.6, 0.7 * yaw, 40), r(17.6, 0.95 * yaw, 46), r(16.6, yaw, 51), r(16.6, yaw, 59)]
+    return [(-20, 0, 24), r(20.0, 0.25 * yaw, 33), r(19.6, 0.7 * yaw, 40), r(17.6, 0.95 * yaw, 46), r(15.2, yaw, 51), r(15.2, yaw, 59)]
 
 
 # --- Lower arm: one piece (frame: shoulder, +X towards the elbow) ----------------------------
@@ -333,7 +339,7 @@ def upper_arm():
 
 
 def heel():
-    """Closes the elbow servo opening. Held by 2 bosses, carries no load."""
+    """Closes the opening of the elbow or shoulder servo. Held by 2 bosses, carries no load."""
     t = cyl_y(R_BODY, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -16.6, 16.6, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
     return t - bearing_bores() - cyl_y(RE + 0.3, 17.5, 30) - cyl_y(RE + 0.3, -30, -17.5) - block(-16, 0, -13, 13, -9, 9)
 
@@ -474,7 +480,7 @@ def camera_cover():
 
 # --- Purchased components -------------------------------------------------------------------
 def load(name):
-    return import_brep(HERE / "composants" / f"{name}.brep")
+    return import_brep(HERE / "components" / f"{name}.brep")
 
 
 def servo():
@@ -520,8 +526,8 @@ def parts():
         "pi_tray": ("base", "dark", pi_tray()),
         "audio_tray": ("base", "dark", audio_tray()),
         "yaw_cradle": ("base", "dark", yaw_cradle()),
-        "turntable": ("yaw", "dark", turntable()),
         "column": ("yaw", "shell", column()),
+        "column_cap": ("yaw", "shell", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * heel()),
         "lower_arm": ("shoulder", "accent", lower_arm()),
         "hub_shoulder_right": ("shoulder", "accent", hub(-1)),
         "hub_shoulder_left": ("shoulder", "accent", hub(1)),
