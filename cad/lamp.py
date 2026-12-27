@@ -351,6 +351,7 @@ def cable(yaw=0.0):
 # --- Lower arm: one piece (frame: shoulder, +X towards the elbow) ----------------------------
 HUB_GRIP, NECK_GRIP = 7.6, 3.4        # plastic under the screw heads: leaves 2.4 mm of M3 × 10 and M3 × 6 in the horns
 T_FLANGE, R_FLANGE, SQUARE = 1.5, 13.5, 21.0
+H_SQUARE = 2.9                        # the squares carry all the torque: at 1.6 mm they were the weak point of the arm
 ARM_BODY = (25.0, 87.0)
 
 
@@ -375,7 +376,7 @@ def lower_arm():
         for s in (-1, 1):
             b -= cyl_y(R_FLANGE + 0.12, s * (y1 - T_FLANGE), s * (y1 + 1), x)
             b -= cyl_y(RI + 0.15, s * (Y_CHEEK - 1), s * (y1 + 1), x)
-            p = extrude(RectangleRounded(SQUARE + 0.2, SQUARE + 0.2, 4), 1.7)
+            p = extrude(RectangleRounded(SQUARE + 0.2, SQUARE + 0.2, 4), H_SQUARE + 0.1)
             b -= Pos(x, s * (y1 - T_FLANGE), 0) * Rot(90 * s, 0, 0) * p
     return b
 
@@ -384,7 +385,7 @@ def hub(side=1):
     """Fits from outside: flush flange, square section that carries the torque, shaft through the bearing to the horn."""
     y1 = Y_CHEEK + T_CHEEK
     m = cyl_y(R_FLANGE, y1 - T_FLANGE, y1)
-    m += Pos(0, y1 - T_FLANGE + 0.01, 0) * Rot(90, 0, 0) * extrude(RectangleRounded(SQUARE, SQUARE, 4), 1.6)
+    m += Pos(0, y1 - T_FLANGE + 0.01, 0) * Rot(90, 0, 0) * extrude(RectangleRounded(SQUARE, SQUARE, 4), H_SQUARE)
     m += cyl_y(RI - 0.06, (FACE_LEFT if side > 0 else FACE) + 0.05, y1 - 2)
     for x, z in bolt_circle(phase=45):
         m -= cyl_y(1.7, 0, 60, x, z) + cyl_y(3.1, (FACE_LEFT if side > 0 else FACE) + HUB_GRIP, 60, x, z)

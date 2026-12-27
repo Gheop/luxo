@@ -110,6 +110,7 @@ No glue is needed. Keep these points in mind:
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
+- **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
 
 ### Movement limits
@@ -162,6 +163,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.1.1   | 2026-12-27 | Add print settings for the loaded parts |
 | 3.1.0   | 2026-12-27 | Add movement limits, assembly animation, clip-in boards and the new checks; switch to the linear microphones |
 | 3.0.0   | 2026-12-27 | Rewrite in English, add the online simulator and assembly order |
 | 2.0.0   | 2026-12-27 | Restructure for GitHub, document hardware choices, servo risks and voice settings |
