@@ -235,7 +235,7 @@ def bottom_plate():
         for x, y in holes:
             f += cyl_z(r + 1.6, z - 0.1, seat, x, y) + Pos(x, y, seat - 0.1) * Cone(r, r - 0.3, top - seat + 0.7, align=BOTTOM)
     for x0, x1, cy in BALLAST:
-        f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7)       # keep the posts out of the tunnels
+        f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7) - block(x1 + 0.3, x1 + 5.1, cy - 5, cy + 5, 13, 20)   # keep the posts out of the tunnels, but not the catch of the tongue
     sx, sy = SPEAKER                                                  # speaker: grille underneath, clamping ring above
     f -= cyl_z(1.4, 0, 20, sx, sy)
     for rr, n in ((5, 6), (10, 12), (15, 18), (20, 24)):
@@ -625,7 +625,7 @@ def shade_liner():
     """Inside of the shade: frames the ring and presses onto the light plate, no visible screw."""
     x, r = X_DIFF, R_DIFF[1]
     v = revolved([(60.15, 58.75), (62.5, 58.75), (62.5, r + 0.3), (x - 1.5, r + 0.3), (x - 1.5, r - 1.2), (x - 0.1, r - 1.2), (x - 0.1, r + 0.2),
-                (x + 1.5, r + 0.2), (82, 79), (79.8, 79), (x - 1, r + 2.2), (64.5, r + 1.9), (62.6, 60.2), (60.15, 59.9)])
+                (x + 1.5, r + 0.2), (82, 79), (79.8, 79), (x - 1, r + 2.2), (64.5, r + 1.9), (62.6, 61.3), (60.15, 59.9)])
     return v & head_solid(T_HEAD + GAP)
 
 
