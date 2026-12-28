@@ -78,7 +78,7 @@ The full list is in [BOM.md](BOM.md): each screw, wire length and connector, sor
 
 ### Why these servos, and what is still unproven
 
-During gestures, the lamp needs 6.8 kg·cm at the shoulder and 6.5 kg·cm at the elbow. The worst pose at the limits needs 11.2 kg·cm (computed by `physics.py`). The project uses ST3215 servos because they are the cheapest that cover this. Four points still have to be judged on real parts:
+During gestures, the lamp needs 4.8 kg·cm at the shoulder and 6.5 kg·cm at the elbow. The worst pose at the limits needs 11.7 kg·cm (computed by `physics.py`). The project uses ST3215 servos because they are the cheapest that cover this. Four points still have to be judged on real parts:
 
 | Risk | What is known | Mitigation |
 |------|---------------|------------|
@@ -122,6 +122,25 @@ No glue is needed. Keep these points in mind:
 The base turns ±120°. Beyond that, the cable sleeve rubs on the base servo.
 
 Start and stop gradually between two poses: 90°/s and 300°/s² at most. A sudden jump would tip the lamp over, whatever the ballast. `cad/stability.py` computes the margin.
+
+## Change the gestures and the sounds
+
+`animations/compose.py` holds the 25 gestures, plus the idle loop. Each one is a few lines that say what the head does: turn, look, nod, lean, rise, and blink with the light ring. The script converts them into servo angles and refuses a gesture that passes a limit.
+
+`animations/sounds.py` gives the lamp its voice, in step with each gesture. Everything is synthesized, without any recording. There are 3 voices:
+
+- **Whistler**: whistles and electronic chatter.
+- **Bubbly**: round and elastic.
+- **Tinkerer**: small and rusty, with vowels.
+
+Run these commands from `animations/`. The second one needs ffmpeg:
+
+```sh
+uv run --with numpy python compose.py     # gestures.json
+uv run --with numpy python sounds.py      # simulator/sounds/
+```
+
+Then run `stability.py`, `physics.py` and `check.py all` from `cad/`: a gesture that is too sudden can tip the lamp over.
 
 ## Change the mechanics
 
@@ -210,7 +229,7 @@ cp mechanics.json assembly.json ../simulator/
 
 ## Licence
 
-[MIT](LICENSE). The joint spacing, the gestures and several component models come from [physical-ai](https://github.com/autonomous-ai/physical-ai) by Autonomous (Apache-2.0). See [licenses/](licenses/README.md) for details.
+[MIT](LICENSE). The joint spacing and several component models come from [physical-ai](https://github.com/autonomous-ai/physical-ai) by Autonomous (Apache-2.0). See [licenses/](licenses/README.md) for details.
 
 This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
@@ -218,6 +237,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.4.0   | 2026-12-28 | Add the section about gestures and sounds |
 | 3.3.1   | 2026-12-28 | Add the print direction of the parts and where to put or block supports |
 | 3.3.0   | 2026-12-28 | Add the 3D Builds results and what to check when you build, link the wiring guide |
 | 3.2.0   | 2026-12-27 | Add the strength check with its results and limits, update the hardware and the budget |

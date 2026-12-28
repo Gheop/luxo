@@ -37,6 +37,8 @@ input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
 <h2>Gestures</h2><div class="g" id="gestures"></div>
 <label for="amplitude">Amplitude<input type="range" id="amplitude" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
 <label for="speed">Speed<input type="range" id="speed" min="0.4" max="2" step="0.05" value="1"><output></output></label>
+<h2>Voice</h2><div class="g d" id="voices"></div>
+<label for="volume">Volume<input type="range" id="volume" min="0" max="100" value="70"><output></output></label>
 <h2>Mechanics</h2>
 <label for="veil">See-through<input type="range" id="veil" min="0" max="100" value="0"><output></output></label>
 <div class="g d"><button id="b-xray" aria-pressed="false">Look inside</button><button id="b-eye" aria-pressed="false">Camera view</button></div>
@@ -68,7 +70,7 @@ const $ = i => document.getElementById(i), MM = 0.001, RAD = Math.PI / 180;
 const limit = (v, a, b) => Math.max(a, Math.min(b, v));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GESTURE_NAMES = { nod: 'Yes', headshake: 'No', greeting: 'Hello', curious: 'Curious', happy: 'Happy', laugh: 'Laugh',
-  surprised: 'Surprised', confused: 'Confused', thinking: 'Thinking', listening: 'Listening', shy: 'Shy', caring: 'Caring',
+  surprised: 'Surprised', confused: 'Confused', thinking: 'Thinking', listening: 'Listening', shy: 'Shy', caring: 'Caring', sad: 'Sad', proud: 'Proud',
   scared: 'Scared', excited: 'Excited', sleepy: 'Sleepy', stretching: 'Stretching', scanning: 'Scanning', acknowledge: 'Got it',
   dance_chill: 'Chill', dance_groove: 'Groove', dance_hype: 'Hype', dance_waltz: 'Waltz', dance_jazz: 'Jazz' };
 const AXIS_NAMES = { yaw: 'Base', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', roll: 'Head' };
@@ -201,8 +203,8 @@ function followPose() {
 }
 
 // --- Control: the same logic as planned for the Raspberry Pi ------------------------------------------------
-const V_MAX = 120;   // °/s, the limit chosen for the servos
-const state = { mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, light: 'Steady' };
+const V_MAX = [120, 120, 120, 180, 220], STIFF = [13, 13, 13, 18, 20];   // °/s and 1/s, axis by axis: the head is light, it may be quicker (see cad/stability.py)
+const state = { mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, glow: 1, light: 'Steady', voice: 'Whistler' };
 const V_POSE = 90, A_POSE = 300;   // °/s and °/s²: gradual start and stop between two poses, or the lamp tips over (see cad/stability.py)
 const pos = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0], eased = [0, 0, 0, 0, 0], pace = [0, 0, 0, 0, 0];
 function clamp(p) {
@@ -223,17 +225,18 @@ function lookAt(target) {   // target in mm, Z up
 }
 function gestureFrame(g, t) {
   const f = t * 1000 / g.step_ms, i = Math.floor(f); if (i >= g.frames.length - 1) return null;
+  state.glow = g.glow[i] + (g.glow[i + 1] - g.glow[i]) * (f - i);
   return g.frames[i].map((v, k) => v + (g.frames[i + 1][k] - v) * (f - i));
 }
 function control(dt) {
   const base = state.mode === 'manual' ? state.manual : POSES[state.mode] ?? lookAt({ x: ball.position.x / MM, y: -ball.position.z / MM, z: ball.position.y / MM });
   base.forEach((g, i) => { const e = limit(g, ...mech.limits[AXES[i]]) - eased[i]; pace[i] += limit(Math.sign(e) * Math.min(V_POSE, Math.sqrt(2 * A_POSE * Math.abs(e))) - pace[i], -A_POSE * dt, A_POSE * dt); eased[i] += pace[i] * dt; });
-  let extra = null; const amp = +$('amplitude').value, rate = +$('speed').value;
+  let extra = null; state.glow = 1; const amp = +$('amplitude').value, rate = +$('speed').value;
   if (state.gesture) { state.t += dt * rate; extra = gestureFrame(gestures.gestures[state.gesture], state.t); if (!extra) { state.gesture = null; state.rest = 0; buttons(); } }
   if (!extra && state.mode !== 'manual' && !calm) { state.rest += dt; const g = gestures.gestures.idle, d = (g.frames.length - 1) * g.step_ms / 1000; extra = gestureFrame(g, state.rest % d); }   // breathing
   const goal = clamp(eased.map((v, i) => v + (extra ? extra[i] * (state.gesture ? amp : 0.6) : 0)));
   for (let i = 0; i < 5; i++) {
-    const w = 13; vel[i] += (w * w * (goal[i] - pos[i]) - 2 * w * vel[i]) * dt; vel[i] = limit(vel[i], -V_MAX, V_MAX); pos[i] += vel[i] * dt;
+    const w = STIFF[i]; vel[i] += (w * w * (goal[i] - pos[i]) - 2 * w * vel[i]) * dt; vel[i] = limit(vel[i], -V_MAX[i], V_MAX[i]); pos[i] += vel[i] * dt;
   }
   pose();
 }
@@ -286,7 +289,7 @@ function caption() {
 function building(on) {
   if (on === build.on) return; build.on = on; for (const id of ['b-done', 'b-prev', 'b-next', 'progress']) $(id).disabled = !on;
   for (const id of ['gestures', 'poses', 'axes']) for (const e of $(id).querySelectorAll('button,input')) e.disabled = on;
-  ball.visible = bloom.enabled = !on; state.gesture = null;
+  ball.visible = bloom.enabled = !on; state.gesture = null; hush();
   if (on) { build.t = 0; for (const a of [pos, vel, eased, pace]) a.fill(0); pose(); build.veil = $('veil').value; $('veil').value = Math.max(45, build.veil); build.view = { target: orbit.target.clone(), position: cam.position.clone() }; }
   else { build.playing = false; build.t = build.length; assemble(); orbit.target.copy(build.view.target); cam.position.copy(build.view.position); $('veil').value = build.veil; $('progress').value = 1000; $('progress').nextElementSibling.textContent = ''; $('b-build').textContent = 'Build the lamp'; }
   labels(); veil(); buttons(); caption();
@@ -299,7 +302,7 @@ function kelvin(k) { const t = k / 100, c = new THREE.Color();   // Tanner Hella
 const led = Array.from({ length: N }, () => new THREE.Color()), average = new THREE.Color(), tmp = new THREE.Color();
 const MODES = { Steady: () => 1, Breathing: (i, t) => 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(t * 1.6)), Thinking: (i, t) => { const d = ((i / N - t * 0.7) % 1 + 1) % 1; return 0.08 + 1.6 * Math.max(0, d - 0.55) / 0.45; }, Rainbow: null };
 function lightUp(t) {
-  const white = kelvin(+$('warmth').value), f = $('brightness').value / 100, m = MODES[state.light]; average.setRGB(0, 0, 0);
+  const white = kelvin(+$('warmth').value), f = $('brightness').value / 100 * (build.on ? 1 : state.glow), m = MODES[state.light]; average.setRGB(0, 0, 0);
   led.forEach((c, i) => { if (m) c.copy(white).multiplyScalar(m(i, t)); else c.setHSL((i / N + t * 0.15) % 1, 1, 0.5).multiplyScalar(0.5); c.multiplyScalar(f); average.add(c); });
   average.multiplyScalar(1 / N);
   const n = SEG + 1; for (let j = 0; j <= ROWS; j++) { const k = .55 + .45 * Math.sin(Math.PI * j / ROWS); for (let s = 0; s < n; s++) { const x = s / SEG * N, i = Math.floor(x); tmp.copy(led[i % N]).lerp(led[(i + 1) % N], x - i); tints.setXYZ(j * n + s, tmp.r * 2.2 * k, tmp.g * 2.2 * k, tmp.b * 2.2 * k); } }
@@ -314,27 +317,39 @@ function veil() {
   ring.material.transparent = clear; ring.material.opacity = Math.max(o, 0.35);
 }
 
-// --- Sounds: short whistles, the tune follows the emotion ---------------------------------------------
-const TUNES = { nod: [5, 9], headshake: [7, 2], greeting: [0, 7, 12], curious: [2, 5, 11], happy: [0, 4, 7, 12], laugh: [9, 5, 9, 5, 9], surprised: [0, 14], confused: [6, 3, 8], shy: [7, 5], sleepy: [5, 0, -5], scared: [12, 11, 12, 11], excited: [4, 7, 11, 14], thinking: [4, 4, 6] };
-let audio; function sing(g) { const n = TUNES[g]; if (!n) return; audio ??= new AudioContext(); audio.resume().catch(() => {}); let t = audio.currentTime + 0.05;
-  for (const k of n) { const o = audio.createOscillator(), v = audio.createGain(), f = 520 * 2 ** (k / 12); o.type = 'triangle'; o.frequency.setValueAtTime(f * .92, t); o.frequency.exponentialRampToValueAtTime(f, t + .07);
-    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.09, t + .02); v.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .18); t += .13; } }
+// --- Sounds: made by animations/sounds.py, in step with each gesture ------------------------------------
+const VOICES = { Whistler: 'whistler', Bubbly: 'bubbly', Tinkerer: 'tinkerer', Silent: '' }, clips = {}, takes = {};
+let audio, singing = null;
+function hush() { try { singing?.stop(); } catch { /* not started yet */ } singing = null; }
+async function sing(g) {
+  hush(); const voice = VOICES[state.voice]; if (!voice || g.startsWith('idle')) return;
+  audio ??= new AudioContext(); audio.resume().catch(() => {});
+  const take = takes[g] = takes[g] === 1 ? 2 : 1, name = `sounds/${voice}-${g}-${take}.mp3`;
+  try {
+    clips[name] ??= fetch(name).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }).then(b => audio.decodeAudioData(b));
+    const clip = await clips[name]; if (state.gesture !== g || state.voice === 'Silent' || singing) return;
+    const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = clip; s.playbackRate.value = +$('speed').value; v.gain.value = ($('volume').value / 100) ** 2;
+    s.connect(v).connect(audio.destination); s.start(audio.currentTime, state.t); singing = s;   // a slow download starts where the gesture is
+  } catch (e) { delete clips[name]; console.warn('No sound', e); }
+}
 
 // --- Controls ------------------------------------------------------------------------------------------
 const COLOURS = { Sand: 0xdcc6a4, White: 0xeeebe2, 'Pebble grey': 0x9a9d9b, Vermilion: 0xef5a2c };
 function paint(n) { state.colour = n; for (const m of [mats.shell, mats.accent]) m?.color.set(COLOURS[n]); }
 const button = (txt, id) => `<button data-v="${id}" aria-pressed="false">${txt}</button>`;
 $('gestures').innerHTML = Object.entries(GESTURE_NAMES).filter(([k]) => gestures.gestures[k]).map(([k, n]) => button(n, k)).join('');
+$('voices').innerHTML = Object.keys(VOICES).map(m => button(m, m)).join('');
 $('colours').innerHTML = Object.keys(COLOURS).map(m => button(m, m)).join('');
 $('modes').innerHTML = Object.keys(MODES).map(m => button(m, m)).join('');
 $('poses').innerHTML = Object.keys(POSES).map(m => button(m, m)).join('');
 $('axes').innerHTML = AXES.map(a => `<label for="x-${a}">${AXIS_NAMES[a]}<input type="range" id="x-${a}" min="${mech.limits[a][0]}" max="${mech.limits[a][1]}" step="1" value="0"><output></output></label>`).join('');
 function buttons() {
-  for (const [id, v] of [['gestures', state.gesture], ['modes', state.light], ['poses', state.mode], ['colours', state.colour]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  for (const [id, v] of [['gestures', state.gesture], ['modes', state.light], ['poses', state.mode], ['colours', state.colour], ['voices', state.voice]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === v);
   $('b-xray').setAttribute('aria-pressed', $('veil').value > 50);
 }
 const onClick = (id, f) => $(id).addEventListener('click', e => { const v = e.target.dataset?.v; if (v) { f(v); buttons(); } });
 onClick('gestures', g => { state.gesture = g; state.t = 0; sing(g); });
+onClick('voices', v => { state.voice = v; hush(); if (!build.on && v !== 'Silent') { state.gesture = 'greeting'; state.t = 0; sing('greeting'); } });
 onClick('colours', paint); onClick('modes', m => { state.light = m; }); onClick('poses', m => { state.mode = m; });
 $('b-xray').onclick = () => { $('veil').value = $('veil').value > 50 ? 0 : 94; labels(); veil(); buttons(); };
 $('b-build').onclick = () => { if (!build.on) { building(true); build.playing = true; } else { if (build.t >= build.length) build.t = 0; build.playing = !build.playing; } };
@@ -344,8 +359,8 @@ $('b-next').onclick = () => { build.t = build.starts[stepAt() + 1] ?? build.leng
 $('progress').oninput = e => { build.playing = false; build.t = e.target.value / 1000 * build.length; };
 $('b-eye').onclick = e => { const a = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', a); $('eye').style.display = a ? 'block' : 'none'; };
 $('veil').oninput = () => { veil(); buttons(); };
-AXES.forEach((a, i) => { $('x-' + a).oninput = e => { if (state.mode !== 'manual') { state.manual = pos.map(Math.round); state.mode = 'manual'; } state.manual[i] = +e.target.value; state.gesture = null; buttons(); }; });
-const UNITS = { amplitude: v => '× ' + (+v).toFixed(2), speed: v => '× ' + (+v).toFixed(2), veil: v => v + '%', brightness: v => v + '%', warmth: v => v + ' K', room: v => v + '%' };
+AXES.forEach((a, i) => { $('x-' + a).oninput = e => { if (state.mode !== 'manual') { state.manual = pos.map(Math.round); state.mode = 'manual'; } state.manual[i] = +e.target.value; state.gesture = null; hush(); buttons(); }; });
+const UNITS = { amplitude: v => '× ' + (+v).toFixed(2), speed: v => '× ' + (+v).toFixed(2), veil: v => v + '%', volume: v => v + '%', brightness: v => v + '%', warmth: v => v + ' K', room: v => v + '%' };
 function labels() { for (const k in UNITS) $(k).nextElementSibling.textContent = UNITS[k]($(k).value); }
 document.querySelector('aside').addEventListener('input', labels);
 
@@ -387,5 +402,5 @@ function start() {
   paint('Sand'); resize(); labels(); veil(); buttons(); renderer.setAnimationLoop(frame);
 }
 start();
-window.luxo = { build, building, eye, state, pos, ball, cam, orbit, renderer, lookAt };
+window.luxo = { build, building, eye, state, pos, ball, cam, orbit, renderer, lookAt, frame };
 </script></body></html>

@@ -5,7 +5,8 @@ import re
 # Name given to the model (in French, like the conversation) -> gesture in animations/gestures.json.
 GESTURES = {
     "oui": "nod", "non": "headshake", "curieux": "curious", "content": "happy",
-    "rire": "laugh", "triste": "caring", "timide": "shy", "surpris": "surprised", "perplexe": "confused",
+    "rire": "laugh",
+    "triste": "sad", "tendre": "caring", "fier": "proud", "timide": "shy", "surpris": "surprised", "perplexe": "confused",
     "salut": "greeting", "cherche": "scanning", "fatigue": "sleepy", "etire": "stretching",
     "danse": "dance_groove",
 }
