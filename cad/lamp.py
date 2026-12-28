@@ -85,21 +85,22 @@ def bolt_circle(n=4, r=BOLT_R, phase=0):
             for i in range(n)]
 
 
-def servo_pocket(opening):
-    """Tunnel the servo slides into, output shaft along Y, body towards +X. opening = "front" (shaft side) or "rear".
+def pocket_body(x0, x1):
+    """Room for the body of a servo. The corners are round: a sharp one is where the layers would split under torque."""
+    side = lambda y, r: Pos((x0 + x1) / 2, 0, 0) * Rot(0, 90, 0) * extrude(RectangleRounded(S_WIDTH + 2 * GAP, 2 * y, r), (x1 - x0) / 2, both=True)  # noqa: E731
+    return (side(16.8, 0.8) & block(x0, x1, -20, 0, -20, 20)) + (side(16.8, 1.9) & block(x0, x1, 0, 20, -20, 20))
 
-    The horns are then fitted from the sides, through the bearing bore.
-    """
-    x0, x1 = (-60, S_REAR + GAP) if opening == "front" else (-S_FRONT - GAP, 120)
-    g0, g1 = (-60, S_REAR + GAP) if opening == "front" else (-9.6, 120)
-    return (block(x0, x1, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP) + block(g0, g1, -19.4, 19.4, -9.8, 9.8)
+
+def servo_pocket():
+    """Tunnel the servo slides into, output shaft along Y, body towards +X. The horns are then fitted from the sides, through the bearing bore."""
+    return (pocket_body(-60, S_REAR + GAP) + block(-60, S_REAR + GAP, -19.4, 19.4, -9.8, 9.8)
             + cyl_y(10.6, -Y_BODY - 1, Y_BODY + 1)
             + block(16.2, S_REAR + 1.5, WIRE_FLOOR, 0, -7, 7))        # the servo's wires leave over its rear cover
 
 
 def wrist_pocket():
     """Like servo_pocket, but closed on the shaft side: the horns are fitted after the rounded end of the arm, from the sides."""
-    return (block(-60, S_REAR + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP) + block(-60, S_REAR + GAP, -19.4, 0, -9.8, 9.8)
+    return (pocket_body(-60, S_REAR + GAP) + block(-60, 30, -19.4, 0, -9.5, 9.5)
             + block(16.2, S_REAR + 1.5, WIRE_FLOOR, 0, -7, 7) + block(11, 16.3, WIRE_FLOOR, 0, -9.6, 9.6))
 
 
@@ -108,18 +109,22 @@ def servo_screws():
     v = None
     for y, x in ((1, 29.0), (-1, 32.75)):
         for z in (-10.2, 10.2):
-            t = cyl_y(1.1, y * 15, y * 40, x, z) + cyl_y(2.2, y * M2_SEAT, y * 40, x, z)
+            t = cyl_y(1.05, y * 15, y * 40, x, z) + cyl_y(2.2, y * M2_SEAT, y * 40, x, z)
             v = t if v is None else v + t
     return v
 
 
-def crush_ribs():
-    """Four thin ribs that take up the play around a servo, so no screw shows."""
+PAD = 0.08                            # play left between the pads and a servo; sand them if it does not slide in
+
+
+def pads(*spans, play=PAD):
+    """Raised areas that hold a servo without play. Wide, because 1 mm ribs would press all the torque into one line of plastic."""
     v = None
-    for z in (-1, 1):
-        for y in (-13, 13):
-            t = block(22, S_REAR + 1, y - 0.5, y + 0.5, *sorted((z * (S_WIDTH / 2 - 0.05), z * (S_WIDTH / 2 + 1))))
-            v = t if v is None else v + t
+    for x0, x1 in spans:
+        for z in (-1, 1):
+            for y in (-1, 1):
+                t = block(x0, x1, *sorted((y * 7.4, y * 15.9)), *sorted((z * (S_WIDTH / 2 + play), z * (S_WIDTH / 2 + 1))))
+                v = t if v is None else v + t
     return v
 
 
@@ -326,7 +331,10 @@ def yaw_cradle():
     b += block(35, 48, -18.5, 18.5, Z_THRUST - 14, Z_THRUST - 3.1) - block(S_REAR + 4.6, 50, -15.6, 15.6, 0, Z_THRUST - 7)   # gussets: the ears bent
     b -= block(-S_FRONT - GAP, S_REAR + GAP, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP, z - 16.5, 60)
     b -= cyl_z(11, 0, 60) + block(4, S_REAR - 4, -9.6, 9.6, 0, 60)
-    b -= block(S_REAR - 12, S_REAR + 10, -8, 8, 0, Z_THRUST - 17)          # servo cable passage
+    z = Z_THRUST - 17                                                 # servo cable passage, with a round top: sharp corners split there
+    b -= block(S_REAR - 12, S_REAR + 10, -8, 8, 0, z - 5) + block(S_REAR - 12, S_REAR + 10, -3, 3, 0, z)
+    for y in (-3, 3):
+        b -= cyl_x(5, S_REAR - 12, S_REAR + 10, y, z - 5)
     # The cable turns with the turntable around the rear side: nothing above z = 29.5 there.
     b -= block(-60, 14, S_WIDTH / 2 + GAP, 30, 29.5, 60) + block(-60, 14, -30, -S_WIDTH / 2 - GAP, 29.5, 60) + block(-60, -S_FRONT - GAP, -30, 30, 29.5, 60)
     for s in (-1, 1):
@@ -352,16 +360,16 @@ def column():
     c += cyl_z(R_CUP - 0.6, Z_THRUST + H_THRUST, Z_DECK)
     c = soften(c, [e for e in c.edges() if abs(e.center().Z - Z_DECK) < 0.01 and e.length < 60 and max(abs(e.center().X), abs(e.center().Y)) < 27], (2.0, 1.5, 1.0))
     c += cyl_z(10.4, Z_THRUST + 0.02, Z_DECK)
-    c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK) - cyl_z(19.6, Z_THRUST, Z_THRUST + H_THRUST)
-    c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket("front") + bearing_bores())
-    c += Pos(0, 0, ze) * Rot(0, 90, 0) * crush_ribs()
+    c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK)                         # full disc: the horn screws pull on 5 mm of plastic, not on its rim
+    c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket() + bearing_bores())
+    c += Pos(0, 0, ze) * Rot(0, 90, 0) * pads((-10, 3), (23, S_REAR))
     c -= block(-7, 7, WIRE_FLOOR, 7, Z_DECK, ze - S_REAR) + block(-15, 0, -5, 5, Z_DECK, ze - S_REAR)   # its wires pass under the servo
     for x, y in bolt_circle():
         c -= cyl_z(1.7, 40, 70, x, y) + cyl_z(3.1, Z_DECK - 3.4, 70, x, y)
     # Round cable passage: up through the turntable, then out of the rear face along the sleeve.
     c -= block(-15, -8, -5, 5, Z_DECK, 69)                            # the shoulder servo's own wires join in here
     (x0, z0), (x1, z1) = CABLE_EXIT
-    c -= cyl_z(4.3, 40, z0, x0) + Pos(x0, 0, z0) * Sphere(4.3)
+    c -= cyl_z(4.3, 40, z0, x0) + Pos(x0, 0, z0) * Sphere(4.3) + Pos(x0, 0, Z_THRUST + 0.5) * Cone(5.4, 4.3, 1.1, align=BOTTOM)
     c -= Plane((x0, 0, z0), z_dir=(x1 - x0, 0, z1 - z0)).location * Cylinder(R_PASSAGE, 40, align=BOTTOM)
     mouth = [e for e in c.edges() if abs(e.center().X + R_BODY) < 0.01 and abs(e.center().Y) < 1 and e.center().Z < 80
              and abs(e.bounding_box().min.X + R_BODY) < 0.01]
@@ -458,9 +466,10 @@ def upper_arm():
     b = soften(b, [e for e in b.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and min(abs(e.center().X - x) for x in ends) > 0.05 and abs(e.center().Z) > 0.05])
     b -= block(X_END, L_UPPER + 1, -19.5, 19.5, -40, 1) + cyl_y(WRIST_END, -40, -19, L_UPPER) + cyl_y(WRIST_END, 19, 40, L_UPPER)
     b -= block(X_END - 0.6, X_END + 1, -40, -18.4, 13, 40) + block(X_END - 0.6, X_END + 1, 18.4, 40, 13, 40)   # the legs keep 5 degrees of margin past the limit
-    b -= servo_pocket("front") + bearing_bores()
-    b += crush_ribs()
+    b -= servo_pocket() + bearing_bores()
+    b += pads((-10, 3), (23, S_REAR))
     b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (wrist_pocket() + servo_screws())
+    b += Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * pads((WRIST_END + 0.6, 22), (26.5, S_REAR), play=0.15)   # looser: the 4 screws must take the torque first
     for y, z in NOSE_PEGS:
         b -= cyl_x(2.05, X_END - 9, X_END + 1, y, z)
     b -= block(34, 66, -9, 9, -9, 9) + block(34, L_UPPER - 34, WIRE_FLOOR, 9, -7, 7)   # wires join between the servos
@@ -493,7 +502,7 @@ def wrist_cap():
 
 def heel():
     """Closes the opening of the elbow or shoulder servo. Held by 2 bosses, carries no load."""
-    t = cyl_y(R_BODY, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -16.6, 16.6, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
+    t = cyl_y(R_BODY, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -15.4, 15.4, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
     return t - bearing_bores() - cyl_y(RE + 0.3, 17.5, 30) - cyl_y(RE + 0.3, -30, -17.5) - block(-16, 0, -13, 13, -9, 9)
 
 
@@ -555,7 +564,7 @@ def head_rear():
     cradle += block(-39, -S_REAR - GAP, -15.2, 15.2, z - 6, z + 6)
     n += cradle & inner
     for y in (-22.5, 22.5):
-        n += (cyl_x(4.2, -10, 14, y, z) + block(-10, 14, min(y, y * 1.25), max(y, y * 1.25), z - 4.2, z + 4.2)) & inner
+        n += (cyl_x(5.0, -10, 14, y, z) + block(-10, 14, min(y, y * 1.6), max(y, y * 1.6), z - 5, z + 5)) & inner   # merged with the shell, no slit
         n -= cyl_x(R_INSERT, 5, 20, y, z)
     n -= cyl_z(12.8, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
     n -= block(0, 20, -12.8, 12.8, 20, z - 17)                        # the horn goes in from the front
@@ -583,7 +592,7 @@ def lampshade():
         a -= cyl_x(4, 13, 30, y, Z_HEAD + 14)
     for y in (-22.5, 22.5):
         a -= cyl_x(1.7, 0, 30, y, Z_HEAD)
-        a -= cyl_x(4.6, 0, 14, y, Z_HEAD) + block(0, 14, min(y, y * 1.4), max(y, y * 1.4), Z_HEAD - 4.6, Z_HEAD + 4.6)
+        a -= cyl_x(5.4, 0, 14, y, Z_HEAD) + block(0, 14, min(y, y * 1.4), max(y, y * 1.4), Z_HEAD - 5.4, Z_HEAD + 5.4)
     a += (disc(70, 57, 60) & inner) - disc(53, 0, 80)                  # seat for the light plate
     for t in PLATE_SCREW_ANGLES:
         y, z = PLATE_SCREW_RADIUS * math.cos(math.radians(t)), Z_HEAD + PLATE_SCREW_RADIUS * math.sin(math.radians(t))
@@ -594,7 +603,7 @@ def lampshade():
 
 
 def light_plate():
-    """Printed in white: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light."""
+    """Same colour as the shade: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light."""
     p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -7.6, 7.6, Z_HEAD - 7.6, Z_HEAD + 7.6)
     p += cyl_x(R_RING[1] + 1.8, 62.3, 64.4, 0, Z_HEAD) - cyl_x(R_RING[1] + 0.3, 0, 90, 0, Z_HEAD)       # centres the ring by its rim
     p += cyl_x(R_DIFF[0] - 2.1, 62.3, 67, 0, Z_HEAD) - cyl_x(R_DIFF[0] - 3.8, 0, 90, 0, Z_HEAD)
@@ -728,7 +737,7 @@ def parts():
         "neck": ("wrist", "shell", neck()),
         "head_rear": ("roll", "shell", head_rear()),
         "lampshade": ("roll", "shell", lampshade()),
-        "light_plate": ("roll", "white", light_plate()),
+        "light_plate": ("roll", "shell", light_plate()),
         "shade_liner": ("roll", "shell", shade_liner()),
         "diffuser": ("roll", "diffuser", diffuser()),
         "camera_cover": ("roll", "shell", camera_cover()),

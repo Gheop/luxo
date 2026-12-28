@@ -304,7 +304,7 @@ if "renders" in sys.argv:
     cam.data.lens = 88
     pose()
     # See-through: the printed parts turn into frosted glass.
-    for m in ("shell", "accent", "dark", "diffuser", "white"):
+    for m in ("shell", "accent", "dark", "diffuser"):
         mt = bpy.data.materials[m]
         mt.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.13
         mt.surface_render_method = "BLENDED"
