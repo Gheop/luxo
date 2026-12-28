@@ -106,7 +106,7 @@ To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.g
 
 No glue is needed. Keep these points in mind:
 
-- **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Crimp the plugs afterwards, because they do not fit through.
+- **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Solder the plugs afterwards, because they do not fit through. [WIRING.md](WIRING.md) has the diagram, the lengths and the order.
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
@@ -156,18 +156,18 @@ uv run --with gmsh --with scikit-fem --with pyamg --with trimesh python stress.p
 
 | Part | Lowest safety factor |
 |------|---------------------:|
-| `lampshade` | 2.7 |
+| `lampshade` | 3.3 |
 | `bottom_plate` | 3.3 |
 | `base_shell` | 4.8 |
 | `lower_arm` | 5.6 |
-| `yaw_cradle` | 5.9 |
-| `column` | 7.9 |
+| `yaw_cradle` | 7.1 |
 | `hub_shoulder`, `hub_elbow` | 8.3 |
 | `neck` | 8.5 |
+| `upper_arm` | 8.8 |
+| `column` | 9.7 |
 | `light_plate` | 15.8 |
-| `upper_arm` | 23 |
 | `wrist_cap` | 24.1 |
-| `head_rear` | 27.8 |
+| `head_rear` | 29.9 |
 
 Limits of the calculation:
 
@@ -175,7 +175,25 @@ Limits of the calculation:
 - Heat, long-term creep and repeated shocks are not covered.
 - The walls count as solid, and the infill as a softer core. Follow the print settings above.
 
-Some parts were also checked with 3D Builds, a separate tool. It gave 2.9 for the lower arm where `stress.py` gave 5.6, and it found the base servo cradle too weak, at 0.73. The cradle was thickened, and now reaches 5.9 in `stress.py`. The new version has not been through 3D Builds yet.
+Six parts were also checked with 3D Builds, a separate and stricter tool. It pushes with the edges of the servo and counts the thin walls, so its factors are 2 to 9 times lower. Its goal is 2.5 at the peak too. Trust the lower figure.
+
+| Part | At 60 % torque | At full torque | Weak point |
+|------|---------------:|---------------:|------------|
+| `yaw_cradle` | 4.4 | 2.6 | round top of the cable opening |
+| `column`, resting on the thrust bearing | 4.0 | 2.4 | edge of the side opening |
+| `column`, not touching the bearing | 1.9 | 1.1 | seats of the horn screws |
+| `upper_arm`, elbow end | 3.2 | 1.9 | corner of the side recess |
+| `upper_arm`, wrist end, screws carry half | 4.6 | 2.8 | mouth of the pocket |
+| `upper_arm`, wrist end, no screws | 1.5 | 0.9 | mouth of the pocket |
+
+`neck` reaches 5.1 and `head_rear` 7.1 under a knock. The lower arm reached 2.9. After these tests, the play around the wrist servo went from 0.08 to 0.15 mm, so that the screws work first.
+
+What this means for you:
+
+- **Set the torque limit of the servos to 60 % before the first movement.** Without it, the column and the elbow are under the goal.
+- **Fit and tighten the 4 M2 screws of the wrist servo.** They are not optional.
+- **Check that the column rests on the thrust bearing.** If you can slide a sheet of paper in between, add a paper shim under the washer.
+- **Check that the base servo cradle touches the ceiling of the base** all around.
 
 To update the simulator, you need Blender and Node.js:
 
@@ -198,6 +216,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.3.0   | 2026-12-28 | Add the 3D Builds results and what to check when you build, link the wiring guide |
 | 3.2.0   | 2026-12-27 | Add the strength check with its results and limits, update the hardware and the budget |
 | 3.1.2   | 2026-12-27 | Point to the complete parts list and update the budget |
 | 3.1.1   | 2026-12-27 | Add print settings for the loaded parts |
