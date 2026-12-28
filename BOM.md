@@ -48,19 +48,7 @@ To order: 22 M3 × 10, 12 M3 × 8, 10 M3 × 6, 2 M3 × 5, 4 M2 × 4 and the smal
 
 Use **22 AWG (0.33 mm²) silicone wire, 1.4 mm outside**, for everything that goes through the arms. It bends freely, and each servo comes with a cable: cut it in two, keep its plugs and lengthen the wires, so there is nothing to crimp. Use 20 AWG only inside the base.
 
-| Cut | Length | Between |
-|-----|-------:|---------|
-| 3 wires (12 V, ground, data) | 20 cm | servo adapter and base servo |
-| 3 wires | 30 cm | servo adapter and shoulder servo |
-| 3 wires | 48 cm | shoulder and elbow servos |
-| 3 wires | 18 cm | elbow and wrist servos |
-| 3 wires | 30 cm | wrist and head servos |
-| 2 wires (5 V, ground) | 100 cm | converter and LED ring |
-| 1 wire (LED data) | 100 cm | level shifter and LED ring |
-| 1 wire (LED data) | 20 cm | Raspberry Pi and level shifter |
-| 2 wires | 25 cm | speaker and microphone board |
-| 2 jumper wires | 25 cm | button and Raspberry Pi |
-| 20 AWG, red and black | 1 m of each | jack, lever connectors, servo adapter, converter, Raspberry Pi |
+You need about 2.5 m of each colour in 22 AWG, and 1 m of red and black in 20 AWG. [WIRING.md](WIRING.md) lists every cut, with the diagram and the order to thread them.
 
 The lengths include the slack for the movements and 10 cm to open the base. The camera keeps its own 1 m cable, 13 cm longer than its route.
 
@@ -82,7 +70,7 @@ The lengths include the slack for the movements and 10 cm to open the base. The 
 | 4 | Rubber disc, Ø 12 × 1 mm, cut from an inner tube, or a drop of silicone: keeps the printed feet from sliding | free | |
 | 1 + 1 | Heat-shrink tube: Ø 3.2 (3:1) for the joints, Ø 9 for the ends of the braid | €2.10 | Audiophonics |
 | 22 cm | 40 × **8** mm flat steel bar, cut into 130 mm + 85 mm (ballast) | €9.10 | [Brico Dépôt](https://www.bricodepot.fr/p/3760003022351/media.bricodepot.fr), sold by the metre |
-| 1 kg + 250 g | Matte sand PETG (everything visible) and white PETG (light plate) or natural translucent PETG (domed ring), plus some leftover black for the inside | ≈ €45 | |
+| 1 kg | Beige PETG, for everything visible and the light plate (Elegoo Rapid PETG). The domed ring takes 17 g of white or translucent PETG, and leftover black does for the inside | €18.99 | Amazon.fr |
 | | **Subtotal, screws included** | **≈ €120** | |
 
 **Total: about €270 plus $165** (servos and microphones), **plus shipping**: $16.78 from Seeed and about €21 for the other parcels, camera parcel not counted. Not included: Raspberry Pi 5 and its microSD card, 3D printer, tools, and a PC with a graphics card for the AI.
@@ -117,7 +105,7 @@ One bag for each group of assembly steps, as in a construction set. Press **Buil
 - **Solder after threading.** A servo plug does not fit through the arms: thread the bare wires, then join the plugs with solder and heat-shrink tube. The camera plug may not fit either: push its 4 contacts out of the plastic housing, thread the cable, then put them back in the same order.
 - **Fit the horns of the wrist servo last**, from the sides, after `wrist_cap`.
 - **The button cuts the microphones and the camera in software.** Wire it between a GPIO pin and ground. To be certain that nothing listens, unplug the lamp.
-- **Lower the torque limit of the servos to 60 %.** Holding the lamp in its most extreme pose takes 11.5 kg·cm out of 30, and the gestures 7. One servo draws 2.7 A when it stalls, and four of them share the same plug, rated for 3 A.
+- **Lower the torque limit of the servos to 60 %, before the first movement.** The printed joints need it. Holding the lamp in its most extreme pose takes 11.5 kg·cm out of 30, and the gestures 7. One servo draws 2.7 A when it stalls, and four of them share the same plug, rated for 3 A.
 - **Allow full USB power on the Raspberry Pi**: add `usb_max_current_enable=1` to `config.txt`, because it is powered through its header.
 
 To check on delivery: the horns and screws supplied with the servos, the thread of the holes in the servo case (M2), and the plug of the speaker output on the microphone board, which can also be soldered.

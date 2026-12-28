@@ -71,7 +71,7 @@ def sequence():
     s.add("x_thrust_bearing", "base", (0, 0, 70))
     s.add("column", "yaw", (0, 0, 90))
     s.add("x_screws_column", "yaw", (0, 0, 120))
-    s.step("Cables", "Pull the sleeve up through the column. Push the plastic plugs onto the wires afterwards: they do not fit through.")
+    s.step("Cables", "Pull the sleeve up through the column. Bare wires only: solder the plugs afterwards, they do not fit through.")
     s.add("sleeve", "base")
     s.step("Shoulder servo", "Plugs in first, wires flat over the back, then lower it from the top.")
     s.add("x_servo_shoulder x_plug_shoulder x_wire_shoulder", "yaw", (0, 0, 90))
