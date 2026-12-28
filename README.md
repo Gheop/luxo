@@ -109,6 +109,8 @@ No glue is needed. Keep these points in mind:
 - **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Solder the plugs afterwards, because they do not fit through. [WIRING.md](WIRING.md) has the diagram, the lengths and the order.
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
+- **Keep the layers in the direction that the strength check assumes.** Stack them along Z for `base_shell` (upside down), `yaw_cradle`, `column`, `lower_arm`, `upper_arm` and `bottom_plate`, along Y for the hubs and `wrist_cap`, and along X for `neck`, `head_rear`, `lampshade` and `light_plate`. The axes are those of the STL files.
+- **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports under the 4 screw posts of `base_shell`, which start in mid-air when it is upside down, and in the bar tunnels of `bottom_plate`.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
 - **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
@@ -216,6 +218,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.3.1   | 2026-12-28 | Add the print direction of the parts and where to put or block supports |
 | 3.3.0   | 2026-12-28 | Add the 3D Builds results and what to check when you build, link the wiring guide |
 | 3.2.0   | 2026-12-27 | Add the strength check with its results and limits, update the hardware and the budget |
 | 3.1.2   | 2026-12-27 | Point to the complete parts list and update the budget |
