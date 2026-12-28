@@ -37,7 +37,7 @@ def gesture_poses(n=12, amplitude=1.5):
         k = max(far, key=far.get)
         kept.append(k)
         far = {q: min(x, math.dist(seen[q][1:4], seen[k][1:4])) for q, x in far.items()}
-    return {k: dict(zip(data["axes"], seen[k])) for k in kept}
+    return {k: lamp.clamp(dict(zip(data["axes"], seen[k]))) for k in kept}      # as the control software does
 
 
 def limit_poses():

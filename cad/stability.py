@@ -12,7 +12,9 @@ import numpy as np
 import lamp as l
 from physics import M
 
-G, DT, W, V_MAX = 9810.0, 0.0025, 13.0, 120.0     # mm/s², s, stiffness of the filter, °/s
+G, DT = 9810.0, 0.0025                            # mm/s², s
+W = np.array([13.0, 13.0, 13.0, 18.0, 20.0])      # stiffness of the filter, axis by axis: the head is light, it may be quicker
+V_MAX = np.array([120.0, 120.0, 120.0, 180.0, 220.0])      # °/s
 V_POSE, A_POSE = 90.0, 300.0                      # °/s and °/s², when going from one pose to another
 EDGE = np.array([max(x for x, _ in l.FEET), max(y for _, y in l.FEET)], float)
 
