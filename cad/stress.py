@@ -26,7 +26,7 @@ import lamp as l
 
 E, NU = 1800.0, 0.38                          # MPa
 IN_LAYER, ACROSS, SHEAR = 40.0, 20.0, 15.0    # MPa: tension along the layers, tension that peels them apart, shear between them
-STALL = 2940.0                                # N·mm: 30 kg·cm, an ST3215 that pushes against a wall
+STALL = 2940.0                                # N·mm: 30 kg·cm, an ST3215 that pushes against a wall. The software caps it at 60 %.
 LIFT = 45.0                                   # N: the whole lamp picked up by the head, with a jerk of 1 g
 KNOCK = 20.0                                  # N: a hand that bumps into the part
 ENOUGH = 2.5                                  # efforts come back thousands of times
@@ -66,7 +66,11 @@ def force(where, vector):
 
 
 def couple(where, axis, centre, value):
-    """A torque that a servo or a hub applies by pushing on walls: it never pulls."""
+    """A torque that a servo or a hub applies by pushing on walls: it never pulls.
+
+    centre is the middle of the pocket, not the shaft: the body pushes one way at one end and the other way at the
+    other end. Around the shaft, it would only push at the far end, and the part would look far too strong.
+    """
     return ("couple", where, np.array(axis, float), np.array(centre, float), value)
 
 
@@ -76,7 +80,7 @@ def twist(where, axis, centre, value):
 
 
 ZE, ZH, LU, LL = l.SHOULDER[1], l.Z_HEAD, l.L_UPPER, l.L_LOWER
-P = l.S_WIDTH / 2 + l.GAP                     # walls of the servo pockets
+P, PC = l.S_WIDTH / 2 + l.PAD, l.S_WIDTH / 2 + l.GAP     # pads of the servo pockets, walls of the cradle
 SQ = l.SQUARE / 2 + 0.1
 CRADLE = [(x, y) for x in (-42, 43) for y in (-12, 12)]
 BOLTS, BOLTS45 = l.bolt_circle(), l.bolt_circle(phase=45)
@@ -105,7 +109,17 @@ SHADE = [(y, ZH) for y in (-22.5, 22.5)]
 thrust = lambda p: (np.abs(p[2] - l.Z_THRUST) < 0.05) & (np.hypot(p[0], p[1]) < l.R_CUP + 0.1)      # noqa: E731
 seam = lambda p: np.abs(p[0] - l.X_SEAM) < 0.05                                                      # noqa: E731
 arm_root = walls(2, P, x=(-10, 35))
-arm_wrist = shifted(walls(2, P, x=(-35, 10)), LU)
+arm_wrist = shifted(walls(2, l.S_WIDTH / 2 + 0.15, x=(-35, 10)), LU)
+
+
+WRIST_POCKET = (LU - (l.WRIST_END + l.S_REAR) / 2, 0, 0)
+
+
+def wrist_screws(p):
+    """Holes of the 4 M2 screws. They are not opposite each other: the servo is not symmetrical."""
+    a, b = [near([(LU - x, z) for z in (-10.2, 10.2)], 1.35, axis=1, **side) for x, side in ((29.0, {"lo": 15}), (32.75, {"hi": -15}))]
+    return a(p) | b(p)
+
 
 # part: (shape, layers stacked along, walls in mm, stiffness of the infill against solid, mesh size, held at, {case: loads})
 SOLID, LIGHT = (2.1, 0.30), (1.7, 0.12)       # 5 walls and 50 % infill, 4 walls and 25 %
@@ -115,10 +129,10 @@ PARTS = {
         "lifted by the arm": [force(near(CRADLE, 2.2, lo=46), LIFT * Z)],
         "base servo at stall": [twist(near(CRADLE, 2.2, lo=46), Z, (0, 0, 0), STALL)]}),
     "yaw_cradle": (l.yaw_cradle, Z, LIGHT, 3.0, seats(CRADLE, l.Z_THRUST - 8, l.Z_THRUST - 7), {
-        "base servo at stall": [couple(walls(1, P, x=(-10, 35)), Z, (0, 0, 0), STALL)],
+        "base servo at stall": [couple(walls(1, PC, x=(-10, 35)), Z, (12.5, 0, 0), STALL)],
         "lifted by the arm": [force(lambda p: (np.abs(p[2] - (l.Z_THRUST - l.FACE_LEFT - 16.5)) < 0.05), -LIFT * Z)]}),
     "column": (l.column, Z, LIGHT, 4.0, seats(BOLTS, l.Z_DECK - 3.4), {
-        "shoulder servo at stall": [couple(walls(0, P, z=(ZE - 35, ZE + 10)), Y, (0, 0, ZE), STALL)],
+        "shoulder servo at stall": [couple(walls(0, P, z=(ZE - 35, ZE + 10)), Y, (0, 0, ZE - 12.5), STALL)],
         "lifted by the arm": [force(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), LIFT * Z)],
         "pushed sideways at the head": [force(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), KNOCK * Y),
                                         twist(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), X, (0, 0, ZE), -KNOCK * 230)]}),
@@ -128,9 +142,12 @@ PARTS = {
     "hub": (l.hub, Y, SOLID, 1.6, seats(BOLTS45, l.FACE_LEFT + l.HUB_GRIP, axis=1), {
         "servo at stall": [couple(lambda p: (walls(0, l.SQUARE / 2, z=(-7, 7))(p) | walls(2, l.SQUARE / 2, x=(-7, 7))(p)) & (p[1] > 25), Y, (0, 0, 0), STALL / 2)]}),
     "upper_arm": (l.upper_arm, Z, LIGHT, 4.0, arm_root, {
-        "wrist servo at stall": [couple(arm_wrist, Y, (LU, 0, 0), STALL)],
+        "wrist servo at stall": [couple(arm_wrist, Y, WRIST_POCKET, STALL)],
+        "same, half of it on the M2 screws": [couple(arm_wrist, Y, WRIST_POCKET, STALL / 2), twist(wrist_screws, Y, (LU - 30.9, 0, 0), STALL / 2)],
         "elbow servo at stall": [force(arm_wrist, STALL / LU * Z)],
         "pushed sideways at the head": [force(arm_wrist, KNOCK * Y), twist(arm_wrist, X, (LU, 0, 0), KNOCK * 62)]}),
+    "elbow_pocket": (l.upper_arm, Z, LIGHT, 4.0, arm_wrist, {
+        "elbow servo at stall": [couple(arm_root, Y, (12.5, 0, 0), STALL)]}),
     "neck": (l.neck, X, SOLID, 2.0, seats(BOLTS45, l.FACE_LEFT + l.NECK_GRIP, -l.FACE - l.NECK_GRIP, axis=1), {
         "wrist servo at stall": [force(lambda p: p[2] > l.Z_HEAD_HORN - 0.01, STALL / l.Z_HEAD_HORN * X)],
         "head servo at stall": [twist(near(BOLTS45, 1.8, lo=l.Z_HEAD_HORN - 5.5), Z, (0, 0, 0), STALL)],
@@ -139,7 +156,7 @@ PARTS = {
     "head_rear": (l.head_rear, X, LIGHT, 3.0, walls(1, 12.6, x=(-35.2, 10)), {
         "head servo at stall": [twist(near(SHADE, 2.2, axis=0), Z, (0, 0, ZH), STALL)],
         "shade bumped at the rim": [force(near(SHADE, 2.2, axis=0), KNOCK * Z + KNOCK * 2 * X), force(lambda p: seam(p) & (p[2] < ZH - 20), -KNOCK * 2 * X)]}),
-    "lampshade": (l.lampshade, X, LIGHT, 5.0, near(SHADE, 4.7, lo=13, hi=l.X_BULKHEAD + 0.6, axis=0), {
+    "lampshade": (l.lampshade, X, LIGHT, 5.0, near(SHADE, 5.5, lo=13, hi=l.X_BULKHEAD + 0.6, axis=0), {
         "bumped at the rim": [force(lambda p: (p[0] > 82) & (p[2] < ZH - 70), KNOCK * Z)],
         "lifted by the rim": [force(lambda p: (p[0] > 82) & (p[2] > ZH + 70), LIFT * Z)]}),
     "light_plate": (l.light_plate, X, LIGHT, 2.5, near(PLATE_SCREWS, 1.4, axis=0), {
