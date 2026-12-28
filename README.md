@@ -201,7 +201,7 @@ uv run --with gmsh --with scikit-fem --with pyamg --with trimesh python stress.p
 |------|---------------------:|
 | `lampshade` | 3.3 |
 | `bottom_plate` | 3.3 |
-| `base_shell` | 4.8 |
+| `base_shell` | 4.7 |
 | `lower_arm` | 5.6 |
 | `yaw_cradle` | 7.1 |
 | `hub_shoulder`, `hub_elbow` | 8.3 |
@@ -262,6 +262,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 | 3.5.2   | 2026-12-29 | Link the parts to their STL files in the table of print times |
 | 3.5.1   | 2026-12-29 | Number the plates in the table of print times |
 | 3.5.0   | 2026-12-29 | Add the print times of each plate |
+| 3.4.2   | 2026-12-28 | Update the safety factor of the base |
 | 3.4.0   | 2026-12-28 | Add the section about gestures and sounds |
 | 3.3.1   | 2026-12-28 | Add the print direction of the parts and where to put or block supports |
 | 3.3.0   | 2026-12-28 | Add the 3D Builds results and what to check when you build, link the wiring guide |

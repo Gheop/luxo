@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
-                       extrude, fillet, import_brep, make_face, revolve,
+                       chamfer, extrude, fillet, import_brep, make_face, revolve,
                        RectangleRounded)
 
 HERE = Path(__file__).resolve().parent
@@ -181,8 +181,12 @@ def vents():
 
 
 def base_shell():
-    s = prism(BASE, R_BASE, Z_BOTTOM + 3, Z_DECK)
-    s = fillet(s.faces().sort_by(Axis.Z)[-1].edges(), 4)
+    # Printed upside down: the flat end of a fillet would hang in the air and sag, all around the most visible edge.
+    # So the round stops at 45° and a tangent slope finishes it.
+    r, raw = 4, prism(BASE, R_BASE, Z_BOTTOM + 3, Z_DECK)
+    top = raw.faces().sort_by(Axis.Z)[-1].edges()
+    slope = chamfer(top, r * (2 - math.sqrt(2))) & block(-BASE, BASE, -BASE, BASE, Z_DECK - r * (1 - math.sqrt(0.5)), Z_DECK + 1)
+    s = fillet(top, r) + slope
     s -= prism(BASE - 2 * T_BASE, R_BASE - T_BASE, 0, Z_DECK - T_BASE)
     s += cyl_z(R_CUP + 2.4, Z_THRUST - 3, Z_DECK - 1)
     s -= cyl_z(R_CUP, Z_THRUST, Z_DECK + 1)
