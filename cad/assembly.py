@@ -7,6 +7,7 @@ parts are meant to touch there, and check.py measures the overlap of the finishe
 """
 
 import json
+import math
 import sys
 
 import numpy as np
@@ -34,12 +35,18 @@ class Sequence:
     def step(self, title, note=""):
         self.steps.append({"title": title, "note": note, "moves": []})
 
-    def add(self, parts, frame, *path, bench=None):
-        """Bring new parts in; path = offsets from their place, in the axes of `frame`. No path: they just appear."""
+    def add(self, parts, frame, *path, bench=None, screw=None):
+        """Bring new parts in; path = offsets from their place, in the axes of `frame`. No path: they just appear.
+
+        screw = (point, mm per turn, mm of thread): the part turns around the last stretch of its path, through `point`.
+        """
         parts = parts.split() if isinstance(parts, str) else parts
         base = BENCH[bench]
         points = [base + world(frame, v) for v in path] + [base]
         self.steps[-1]["moves"].append({"parts": parts, "path": [p.round(2).tolist() for p in points], "new": True})
+        if screw:
+            point, lead, length = screw
+            self.steps[-1]["moves"][-1]["screw"] = {"point": (world(frame, point) + np.array(tuple(FRAMES[frame].position))).round(2).tolist(), "lead": lead, "length": length}
         for p in parts:
             assert p not in self.place, p
             self.place[p] = bench
@@ -103,12 +110,12 @@ def sequence():
     s.step("Shade", "Two screws from the front, hidden behind the light.")
     s.add("lampshade", "roll", (110, 0, 0), bench=HEAD)
     s.add("x_screws_shade", "roll", (110, 0, 0), bench=HEAD)
-    s.step("Light and camera", "Fit the ring and the camera to the white plate, connect both, then 3 screws.")
+    s.step("Light and camera", "Tape the ring and screw the camera to the plate, connect both, then 3 screws. The centre disc screws on by hand and holds the diffuser.")
     s.add("light_plate x_led_ring x_camera x_screws_camera", "roll", (110, 0, 0), bench=HEAD)
     s.add("x_screws_light_plate", "roll", (70, 0, 0), bench=HEAD)
     s.add("shade_liner", "roll", (80, 0, 0), bench=HEAD)
     s.add("diffuser", "roll", (70, 0, 0), bench=HEAD)
-    s.add("camera_cover", "roll", (60, 0, 0), bench=HEAD)
+    s.add("camera_cover", "roll", (60, 0, 0), bench=HEAD, screw=((0, 0, l.Z_HEAD), 9, 6.5))
     s.step("Head on the upper arm", "The neck drops over the wrist servo; 4 screws on each side.")
     s.dock(HEAD, ARM, "wrist")
     s.add("x_screws_neck_left", "wrist", (0, 40, 0), bench=ARM)
@@ -187,8 +194,20 @@ def check(s):
         thin[n] = bvh(t)
     base = {n: tf(FRAMES[index[n]["frame"]]) for n in full}
 
-    def put(mesh, n, offset):
-        return fcl.CollisionObject(mesh, fcl.Transform(base[n].getRotation(), base[n].getTranslation() + offset))
+    def put(mesh, n, offset, turn=None):
+        rot, pos = base[n].getRotation(), base[n].getTranslation()
+        if turn is not None:                                  # screwed on: turned around an axis through `point`
+            matrix, point = turn
+            rot, pos = matrix @ rot, matrix @ (pos - point) + point
+        return fcl.CollisionObject(mesh, fcl.Transform(rot, pos + offset))
+
+    def turned(mv, offset, end, along):
+        """Rotation of a part that is screwed on, at this point of its path."""
+        if "screw" not in mv:
+            return None
+        k = mv["screw"]
+        angle = math.radians(360 * min(np.linalg.norm(offset - end), k["length"]) / k["lead"])
+        return trimesh.transformations.rotation_matrix(-angle, along)[:3, :3], np.array(k["point"])
     at, bad, moves = {}, 0, 0
     for st in s.steps:
         for mv in st["moves"]:
@@ -204,7 +223,7 @@ def check(s):
                     if np.linalg.norm(offset - points[-1]) < SEAT:
                         offset = points[-1] + (a - b) / np.linalg.norm(b - a) * SEAT
                     for n in moving:
-                        o = put(thin[n], n, offset)
+                        o = put(thin[n], n, offset, turned(mv, offset, points[-1], (b - a) / np.linalg.norm(b - a)))
                         for f, fo in fixed.items():
                             if f == "bottom_plate" and np.linalg.norm(offset - points[-1]) < CLIPPED.get(n, 0):
                                 continue

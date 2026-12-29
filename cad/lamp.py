@@ -10,7 +10,7 @@ from pathlib import Path
 
 from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
                        chamfer, extrude, fillet, import_brep, make_face, revolve,
-                       RectangleRounded)
+                       RectangleRounded, Solid)
 
 HERE = Path(__file__).resolve().parent
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -135,7 +135,7 @@ def cap_seat(y, side):
 
 def cap(y, side):
     """Pressed in by its split stud; the notch at the edge takes a fingernail or a small screwdriver."""
-    c = cyl_y(R_CAP, side * (y - T_CAP + 0.05), side * y) + cyl_y(2.55, side * (y - T_CAP - 2.5), side * (y - 0.5))
+    c = cyl_y(R_CAP, side * (y - T_CAP + 0.05), side * y) + cyl_y(2.6, side * (y - T_CAP - 2.5), side * (y - 0.5))
     c -= block(-0.5, 0.5, *sorted((side * (y - 6), side * (y - T_CAP))), -4, 4)
     return c - block(-2, 2, *sorted((side * (y - T_CAP - 0.1), side * (y - 0.6))), -R_CAP - 1, -R_CAP + 1)
 
@@ -505,9 +505,13 @@ def wrist_cap():
 
 
 def heel():
-    """Closes the opening of the elbow or shoulder servo. Held by 2 bosses, carries no load."""
+    """Closes the opening of the elbow or shoulder servo. Held by 4 ribs to crush, carries no load. The notch lets a small screwdriver take it out."""
     t = cyl_y(R_BODY, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -15.4, 15.4, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
-    return t - bearing_bores() - cyl_y(RE + 0.3, 17.5, 30) - cyl_y(RE + 0.3, -30, -17.5) - block(-16, 0, -13, 13, -9, 9)
+    t -= bearing_bores() + cyl_y(RE + 0.3, 17.5, 30) + cyl_y(RE + 0.3, -30, -17.5) + block(-16, 0, -13, 13, -9, 9)
+    for y in (-10, 10):
+        for z in (-1, 1):
+            t += Pos(0, y, z * 12.28) * (cyl_x(0.5, -15.8, -12) + Pos(-12, 0, 0) * Rot(0, 90, 0) * Cone(0.5, 0.15, 1.2, align=BOTTOM))
+    return t - block(-18, -15.2, -3, 3, -13, -11.6)
 
 
 # --- Neck and head (frame: wrist, +Z along the neck, +X forwards) ---------------------------
@@ -606,11 +610,33 @@ def lampshade():
     return a
 
 
+R_THREAD = (37.4, 38.3)            # root and crest
+
+
+def thread(x0, x1, play=0.0):
+    """Coarse thread with 3 starts, 9 mm per turn, 45° flanks: prints without support, tightens in half a turn and does not slip back.
+
+    `play` widens it on every side, to cut the matching nut.
+    """
+    points, turn = [], lambda x: 360 * x / 9
+    half, slope = 12.5 + turn(play), 35.0                             # degrees: half of a crest, then the flank down to the root
+    for k in range(3):
+        for a, r in ((-half - slope, 0), (-half, 1), (half, 1), (half + slope, 0)):
+            points.append((120 * k + a, R_THREAD[r] + play))
+    outline = []
+    for (a, ra), (b, rb) in zip(points, points[1:] + [(points[0][0] + 360, points[0][1])]):
+        n = max(1, round((b - a) / 4))
+        outline += [(ra + (rb - ra) * i / n, math.radians(a + (b - a) * i / n)) for i in range(n)]
+    face = make_face(Polyline(*[(q * math.cos(t), q * math.sin(t)) for q, t in outline], close=True))
+    core = Solid.extrude_linear_with_rotation(face.face(), (0, 0, 0), (0, 0, x1 - x0), turn(x1 - x0))
+    return Pos(x0, 0, Z_HEAD) * Rot(0, 90, 0) * Rot(0, 0, turn(x0)) * core
+
+
 def light_plate():
     """Same colour as the shade: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light."""
     p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -7.6, 7.6, Z_HEAD - 7.6, Z_HEAD + 7.6)
     p += cyl_x(R_RING[1] + 1.8, 62.3, 64.4, 0, Z_HEAD) - cyl_x(R_RING[1] + 0.3, 0, 90, 0, Z_HEAD)       # centres the ring by its rim
-    p += cyl_x(R_DIFF[0] - 2.1, 62.3, 67, 0, Z_HEAD) - cyl_x(R_DIFF[0] - 3.8, 0, 90, 0, Z_HEAD)
+    p += thread(62.3, 70.5) - cyl_x(R_THREAD[0] - 1.8, 0, 90, 0, Z_HEAD)        # the camera cover screws on here
     for y in (-14, 14):                                               # 28 × 28 camera holes
         for z in (-14, 14):
             p += cyl_x(3, X_CAMERA, 60.1, y, Z_HEAD + z)
@@ -626,15 +652,15 @@ def revolved(points):
 
 
 def shade_liner():
-    """Inside of the shade: frames the ring and presses onto the light plate, no visible screw."""
+    """Inside of the shade: frames the ring. The diffuser presses it against the shade, no visible screw."""
     x, r = X_DIFF, R_DIFF[1]
-    v = revolved([(60.15, 58.75), (62.5, 58.75), (62.5, r + 0.3), (x - 1.5, r + 0.3), (x - 1.5, r - 1.2), (x - 0.1, r - 1.2), (x - 0.1, r + 0.2),
+    v = revolved([(60.15, 58.75), (62.5, 58.75), (62.5, r + 0.3), (x - 2.5, r + 0.3), (x - 2.5, r - 1.2), (x - 1.1, r - 1.2), (x - 1.1, r + 0.2),
                 (x + 1.5, r + 0.2), (82, 79), (79.8, 79), (x - 1, r + 2.2), (64.5, r + 1.9), (62.6, 61.3), (60.15, 59.9)])
     return v & head_solid(T_HEAD + GAP)
 
 
 def diffuser():
-    """Domed, hollow, neon-style ring in translucent plastic. Print it dome up."""
+    """Domed, hollow, neon-style ring in translucent plastic. Print it dome up. The camera cover holds it by its inner lip."""
     ri, re = R_DIFF[0] + 0.15, R_DIFF[1]
     m, half, x = (ri + re) / 2, (re - ri) / 2, X_DIFF + 1.4
 
@@ -642,15 +668,17 @@ def diffuser():
         n = 24
         arc = [(x + (H_DIFF - e) * math.sin(math.pi * k / n), m + (half - e) * math.cos(math.pi * k / n)) for k in range(n + 1)]
         # A spline, because facets would show in the reflections of the glossy ring.
-        profile = Spline(*arc) + Polyline(arc[-1], (X_DIFF, arc[-1][1]), (X_DIFF, arc[0][1]), arc[0])
+        profile = Spline(*arc) + Polyline(arc[-1], (X_DIFF - 1, arc[-1][1]), (X_DIFF - 1, arc[0][1]), arc[0])
         return Pos(0, 0, Z_HEAD) * revolve(make_face(profile), Axis.X)
-    return domed(0) - domed(T_DIFF)
+    return domed(0) - domed(T_DIFF) + (cyl_x(ri + T_DIFF, X_DIFF - 1, X_DIFF, 0, Z_HEAD) - cyl_x(ri - 1.3, 0, 90, 0, Z_HEAD))
 
 
 def camera_cover():
-    """Centre disc in the shell colour; the lens sits flush with it."""
+    """Centre disc in the shell colour; the lens sits flush with it. Screws onto the light plate and clamps the diffuser, which clamps the liner."""
     x, r = X_DIFF + 1.4, R_DIFF[0]
-    return revolved([(62.6, r - 2.0), (62.6, r - 0.2), (x - 1.6, r - 0.2), (x - 1.6, r), (x, r), (x, 7.7), (x - 1.6, 7.7), (x - 1.6, r - 2.0)])
+    c = cyl_x(r - 1.4, 64.6, x - 0.5, 0, Z_HEAD) + cyl_x(r, X_DIFF + 0.1, x, 0, Z_HEAD)
+    c -= thread(64, 71.5, play=0.2) + cyl_x(R_THREAD[1] + 0.2, 71.4, X_DIFF + 0.1, 0, Z_HEAD)
+    return c - cyl_x(7.7, 0, 90, 0, Z_HEAD)
 
 
 # --- Purchased components -------------------------------------------------------------------

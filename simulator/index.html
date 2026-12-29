@@ -249,12 +249,12 @@ function pose() {
 const build = { on: false, playing: false, t: 0, length: 0, starts: [], tracks: new Map(), veil: 0, focus: [], view: null }, LIFT = 0.2, SETTLE = 1.6;
 pose(); world.updateMatrixWorld(true);
 { const inv = new THREE.Quaternion(), qw = world.getWorldQuaternion(new THREE.Quaternion()); let t = 0.3;
-  const track = (name, o) => { inv.identity(); if (o) o.parent.getWorldQuaternion(inv).invert().multiply(qw); return { o, home: o?.position.clone(), turn: inv.clone(), moves: [] }; };
+  const track = (name, o) => { inv.identity(); if (o) o.parent.getWorldQuaternion(inv).invert().multiply(qw); return { o, home: o?.position.clone(), still: o?.quaternion.clone(), turn: inv.clone(), moves: [] }; };
   for (const s of assembly.steps) { build.starts.push(t);
     for (const m of s.moves) { const pts = m.path.map(p => new THREE.Vector3(...p).multiplyScalar(MM)), lengths = pts.slice(1).map((p, i) => p.distanceTo(pts[i])), total = lengths.reduce((a, b) => a + b, 0);
-      const d = total ? limit(total / 0.09, .7, 2) : m.parts.includes('sleeve') ? 2.5 : .5;
+      const d = m.screw ? 4 : total ? limit(total / 0.09, .7, 2) : m.parts.includes('sleeve') ? 2.5 : .5;
       for (const p of m.parts) { if (!build.tracks.has(p)) build.tracks.set(p, p === 'sleeve' ? [track(p)] : [track(p, glb.scene.getObjectByName(p)), ...(p === 'diffuser' ? [track(p, ring)] : [])]);
-        for (const k of build.tracks.get(p)) k.moves.push({ t, d, pts, lengths, total }); }
+        for (const k of build.tracks.get(p)) k.moves.push({ t, d, pts, lengths, total, screw: m.screw && { ...m.screw, point: new THREE.Vector3(...m.screw.point).multiplyScalar(MM) } }); }
       t += d + .15; }
     t += .8; }
   build.length = t + SETTLE;
@@ -266,15 +266,26 @@ function followBuild(dt) {   // the view glides to the current step; the angle a
   const goal = build.t > build.length - SETTLE ? build.view.target : build.focus[stepAt()];
   glide.copy(goal).sub(orbit.target).multiplyScalar(calm ? 1 : 1 - Math.exp(-3 * dt)); orbit.target.add(glide); cam.position.add(glide);
 }
-const along = new THREE.Vector3();
+const along = new THREE.Vector3(), out = new THREE.Vector3(), spin = new THREE.Quaternion(), hub = new THREE.Vector3(), FRONT = new THREE.Vector3(0, 0, 1);
+const arrow = new THREE.Group(); {   // the disc is smooth: without an arrow, nobody would see it turn
+  const mat = new THREE.MeshBasicMaterial({ color: 0x2f7cf6 }), tip = new THREE.Mesh(new THREE.ConeGeometry(.0065, .015, 20), mat);
+  arrow.add(new THREE.Mesh(new THREE.TorusGeometry(.028, .0022, 12, 60, 4.4), mat)); tip.position.set(.028, -.006, 0); tip.rotation.z = Math.PI; arrow.add(tip); arrow.visible = false; }
+function screwOn(m, o, still, turn, rest) {   // turns the part around its axis while it goes in
+  out.subVectors(m.pts.at(-2), m.pts.at(-1)).normalize().applyQuaternion(turn); hub.copy(m.screw.point); glb.scene.localToWorld(hub); o.parent.worldToLocal(hub);
+  const left = Math.min(rest / MM, m.screw.length); spin.setFromAxisAngle(out, left / m.screw.lead * 2 * Math.PI);
+  o.position.sub(hub).sub(along).applyQuaternion(spin).add(hub).add(along); o.quaternion.copy(spin).multiply(still);
+  if (arrow.parent !== o.parent) o.parent.add(arrow);
+  arrow.visible = rest > 1e-4; arrow.quaternion.copy(spin).multiply(new THREE.Quaternion().setFromUnitVectors(FRONT, out)); arrow.position.copy(hub).add(along).addScaledVector(out, .083);
+}
 function assemble() {   // place every part for the time build.t
-  for (const [name, list] of build.tracks) for (const { o, home, turn, moves } of list) {
+  arrow.visible = false;
+  for (const [name, list] of build.tracks) for (const { o, home, still, turn, moves } of list) {
     const m = moves.findLast(m => m.t <= build.t), k = m ? limit((build.t - m.t) / m.d, 0, 1) : 0;
     if (name === 'sleeve') { cables[0].visible = !!m; cables[0].geometry.setDrawRange(0, Math.round(160 * k) * 12 * 6); continue; }
     o.visible = !!m; if (!m) continue;
-    let left = (k * k * (3 - 2 * k)) * m.total, i = 0; while (i < m.lengths.length - 1 && left > m.lengths[i]) left -= m.lengths[i++];
+    const gone = (k * k * (3 - 2 * k)) * m.total; let left = gone, i = 0; while (i < m.lengths.length - 1 && left > m.lengths[i]) left -= m.lengths[i++];
     if (m.pts.length > 1) along.lerpVectors(m.pts[i], m.pts[i + 1], m.lengths[i] ? Math.min(1, left / m.lengths[i]) : 1); else along.copy(m.pts[0]);
-    o.position.copy(home).add(along.applyQuaternion(turn));
+    o.position.copy(home).add(along.applyQuaternion(turn)); if (m.screw) screwOn(m, o, still, turn, m.total - gone);
   }
   const down = limit((build.t - build.length + SETTLE) / (SETTLE - .3), 0, 1); world.position.y = LIFT * (1 - down * down * (3 - 2 * down));
 }
