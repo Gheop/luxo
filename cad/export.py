@@ -12,6 +12,7 @@ from build123d import Compound, Rot, export_brep, export_stl
 
 import lamp
 
+THREADED = ("light_plate", "camera_cover")     # a fine angle cuts their thread into a million triangles, for nothing
 CACHE, STL, MESHES = lamp.HERE / ".cache", lamp.HERE / "stl", lamp.HERE / "blender" / "meshes"
 
 
@@ -31,9 +32,9 @@ def write(name):
     from build123d import import_brep
     shape = import_brep(CACHE / f"{name}.brep")
     purchased = name.startswith("x_")
-    export_stl(shape, MESHES / f"{name}.stl", tolerance=0.15 if purchased else 0.05, angular_tolerance=0.4 if purchased else 0.15)
+    export_stl(shape, MESHES / f"{name}.stl", tolerance=0.15 if purchased else 0.05, angular_tolerance=0.4 if purchased else 0.3 if name in THREADED else 0.15)
     if not purchased:
-        export_stl(shape, STL / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
+        export_stl(shape, STL / f"{name}.stl", tolerance=0.02, angular_tolerance=0.2 if name in THREADED else 0.1)
     return name
 
 
