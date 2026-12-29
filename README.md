@@ -104,7 +104,7 @@ The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. 
 
 To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.github.io/luxo/). `cad/assembly.py` checks that each part can reach its place without hitting another one.
 
-No glue is needed. Keep these points in mind:
+No glue is needed, except 2 strips of double-sided tape under the LED ring and the level shifter. Keep these points in mind:
 
 - **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Solder the plugs afterwards, because they do not fit through. [WIRING.md](WIRING.md) has the diagram, the lengths and the order.
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
@@ -114,6 +114,8 @@ No glue is needed. Keep these points in mind:
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
 - **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
+- **Screw the camera cover on last.** It turns clockwise by hand, for about half a turn. It clamps the diffuser, which holds the shade liner. Unscrew it to reach the LEDs and the camera.
+- **Press the heel and the column cap in by hand.** Small ribs hold them. To remove them, put a small screwdriver in the notch.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
 - **The feet snap in** over the 4 screws of the bottom plate. To open the base, pull them out.
 
@@ -127,15 +129,15 @@ PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal
 | 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl), [speaker ring](cad/stl/speaker_ring.stl) | PETG | 0.2 mm | 3 h 12 | 38 g |
 | 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 23 | 154 g |
 | 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 12 h 49 | 232 g |
-| 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 39 | 72 g |
+| 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 40 | 72 g |
 | 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 8 h 01 | 142 g |
 | 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 5 h 22 | 89 g |
 | 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 18 | 70 g |
-| 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 6 h 43 | 101 g |
+| 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 6 h 56 | 105 g |
 | 10 | [Lampshade](cad/stl/lampshade.stl) | PETG | 0.2 mm | 7 h 45 | 133 g |
-| 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 4 h 27 | 69 g |
-| 12 | [Diffuser](cad/stl/diffuser.stl) | PLA, white | 0.15 mm | 2 h 16 | 21 g |
-| | **Total** | | | **72 h 17** | **1145 g** |
+| 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 4 h 19 | 64 g |
+| 12 | [Diffuser](cad/stl/diffuser.stl) | PLA, white | 0.15 mm | 2 h 29 | 23 g |
+| | **Total** | | | **72 h 36** | **1146 g** |
 
 The diffuser is in white PLA for now, to test the light.
 
@@ -185,6 +187,7 @@ uv run --with numpy python stability.py                   # does it stay on its 
 uv run python fasteners.py          # each screw: seat, clearance, grip
 uv run --with python-fcl --with trimesh python wiring.py    # room for wires and plugs
 uv run --with python-fcl --with trimesh python assembly.py  # assembly order, writes assembly.json
+uv run --with manifold3d --with trimesh --with networkx python hold.py   # no part can fall off, after export.py
 ```
 
 ### Check the strength
@@ -259,6 +262,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.6.0   | 2026-12-29 | Explain how the camera cover, the heel and the column cap hold, add the check of loose parts, update the print times |
 | 3.5.2   | 2026-12-29 | Link the parts to their STL files in the table of print times |
 | 3.5.1   | 2026-12-29 | Number the plates in the table of print times |
 | 3.5.0   | 2026-12-29 | Add the print times of each plate |
