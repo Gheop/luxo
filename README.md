@@ -119,23 +119,23 @@ No glue is needed. Keep these points in mind:
 
 ### Print times
 
-PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate.
+PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate, in the order of printing.
 
-| Plate | Material | Layer | Time | Filament |
-|---|---|---|---:|---:|
-| Test pieces: vents and inserts | PETG | 0.2 mm | 2 h 22 | 24 g |
-| Servo cradle, feet, speaker ring | PETG | 0.2 mm | 3 h 12 | 38 g |
-| Bottom plate | PETG | 0.3 mm | 7 h 23 | 154 g |
-| Base | PETG | 0.2 mm | 12 h 49 | 232 g |
-| Column, its cap, heel | PETG | 0.2 mm | 5 h 39 | 72 g |
-| Lower arm | PETG | 0.2 mm | 8 h 01 | 142 g |
-| Upper arm | PETG | 0.2 mm | 5 h 22 | 89 g |
-| Hubs, neck, wrist cap, screw caps | PETG | 0.2 mm | 6 h 18 | 70 g |
-| Rear of the head, light plate | PETG | 0.2 mm | 6 h 43 | 101 g |
-| Lampshade | PETG | 0.2 mm | 7 h 45 | 133 g |
-| Shade liner, camera cover | PETG | 0.2 mm | 4 h 27 | 69 g |
-| Diffuser | PLA, white | 0.15 mm | 2 h 16 | 21 g |
-| **Total** | | | **72 h 17** | **1145 g** |
+| No. | Plate | Material | Layer | Time | Filament |
+|---:|---|---|---|---:|---:|
+| 01 | Test pieces: vents and inserts | PETG | 0.2 mm | 2 h 22 | 24 g |
+| 02 | Servo cradle, feet, speaker ring | PETG | 0.2 mm | 3 h 12 | 38 g |
+| 03 | Bottom plate | PETG | 0.3 mm | 7 h 23 | 154 g |
+| 04 | Base | PETG | 0.2 mm | 12 h 49 | 232 g |
+| 05 | Column, its cap, heel | PETG | 0.2 mm | 5 h 39 | 72 g |
+| 06 | Lower arm | PETG | 0.2 mm | 8 h 01 | 142 g |
+| 07 | Upper arm | PETG | 0.2 mm | 5 h 22 | 89 g |
+| 08 | Hubs, neck, wrist cap, screw caps | PETG | 0.2 mm | 6 h 18 | 70 g |
+| 09 | Rear of the head, light plate | PETG | 0.2 mm | 6 h 43 | 101 g |
+| 10 | Lampshade | PETG | 0.2 mm | 7 h 45 | 133 g |
+| 11 | Shade liner, camera cover | PETG | 0.2 mm | 4 h 27 | 69 g |
+| 12 | Diffuser | PLA, white | 0.15 mm | 2 h 16 | 21 g |
+| | **Total** | | | **72 h 17** | **1145 g** |
 
 The diffuser is in white PLA for now, to test the light.
 
@@ -259,6 +259,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.5.1   | 2026-12-29 | Number the plates in the table of print times |
 | 3.5.0   | 2026-12-29 | Add the print times of each plate |
 | 3.4.0   | 2026-12-28 | Add the section about gestures and sounds |
 | 3.3.1   | 2026-12-28 | Add the print direction of the parts and where to put or block supports |
