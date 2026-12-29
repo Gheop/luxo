@@ -100,7 +100,7 @@ These servos are kept as references, to test if the ST3215 disappoints. The most
 
 ## Print and assemble
 
-The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. Nothing has been printed yet, so start with one joint to adjust the clearances.
+The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. Only the vent and insert test pieces have been checked so far, so start with one joint to adjust the clearances.
 
 To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.github.io/luxo/). `cad/assembly.py` checks that each part can reach its place without hitting another one.
 
@@ -116,6 +116,28 @@ No glue is needed. Keep these points in mind:
 - **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
 - **The feet snap in** over the 4 screws of the bottom plate. To open the base, pull them out.
+
+### Print times
+
+PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate.
+
+| Plate | Material | Layer | Time | Filament |
+|---|---|---|---:|---:|
+| Test pieces: vents and inserts | PETG | 0.2 mm | 2 h 22 | 24 g |
+| Servo cradle, feet, speaker ring | PETG | 0.2 mm | 3 h 12 | 38 g |
+| Bottom plate | PETG | 0.3 mm | 7 h 23 | 154 g |
+| Base | PETG | 0.2 mm | 12 h 49 | 232 g |
+| Column, its cap, heel | PETG | 0.2 mm | 5 h 39 | 72 g |
+| Lower arm | PETG | 0.2 mm | 8 h 01 | 142 g |
+| Upper arm | PETG | 0.2 mm | 5 h 22 | 89 g |
+| Hubs, neck, wrist cap, screw caps | PETG | 0.2 mm | 6 h 18 | 70 g |
+| Rear of the head, light plate | PETG | 0.2 mm | 6 h 43 | 101 g |
+| Lampshade | PETG | 0.2 mm | 7 h 45 | 133 g |
+| Shade liner, camera cover | PETG | 0.2 mm | 4 h 27 | 69 g |
+| Diffuser | PLA, white | 0.15 mm | 2 h 16 | 21 g |
+| **Total** | | | **72 h 17** | **1145 g** |
+
+The diffuser is in white PLA for now, to test the light.
 
 ### Movement limits
 
@@ -237,6 +259,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.5.0   | 2026-12-29 | Add the print times of each plate |
 | 3.4.0   | 2026-12-28 | Add the section about gestures and sounds |
 | 3.3.1   | 2026-12-28 | Add the print direction of the parts and where to put or block supports |
 | 3.3.0   | 2026-12-28 | Add the 3D Builds results and what to check when you build, link the wiring guide |
