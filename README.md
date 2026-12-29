@@ -119,22 +119,22 @@ No glue is needed. Keep these points in mind:
 
 ### Print times
 
-PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate, in the order of printing.
+PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate, in the order of printing. Click a part to see it in 3D.
 
 | No. | Plate | Material | Layer | Time | Filament |
 |---:|---|---|---|---:|---:|
-| 01 | Test pieces: vents and inserts | PETG | 0.2 mm | 2 h 22 | 24 g |
-| 02 | Servo cradle, feet, speaker ring | PETG | 0.2 mm | 3 h 12 | 38 g |
-| 03 | Bottom plate | PETG | 0.3 mm | 7 h 23 | 154 g |
-| 04 | Base | PETG | 0.2 mm | 12 h 49 | 232 g |
-| 05 | Column, its cap, heel | PETG | 0.2 mm | 5 h 39 | 72 g |
-| 06 | Lower arm | PETG | 0.2 mm | 8 h 01 | 142 g |
-| 07 | Upper arm | PETG | 0.2 mm | 5 h 22 | 89 g |
-| 08 | Hubs, neck, wrist cap, screw caps | PETG | 0.2 mm | 6 h 18 | 70 g |
-| 09 | Rear of the head, light plate | PETG | 0.2 mm | 6 h 43 | 101 g |
-| 10 | Lampshade | PETG | 0.2 mm | 7 h 45 | 133 g |
-| 11 | Shade liner, camera cover | PETG | 0.2 mm | 4 h 27 | 69 g |
-| 12 | Diffuser | PLA, white | 0.15 mm | 2 h 16 | 21 g |
+| 01 | Test pieces: [vents](cad/stl/test/vent_corner.stl), [inserts](cad/stl/test/insert_test.stl) | PETG | 0.2 mm | 2 h 22 | 24 g |
+| 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl), [speaker ring](cad/stl/speaker_ring.stl) | PETG | 0.2 mm | 3 h 12 | 38 g |
+| 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 23 | 154 g |
+| 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 12 h 49 | 232 g |
+| 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 39 | 72 g |
+| 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 8 h 01 | 142 g |
+| 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 5 h 22 | 89 g |
+| 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 18 | 70 g |
+| 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 6 h 43 | 101 g |
+| 10 | [Lampshade](cad/stl/lampshade.stl) | PETG | 0.2 mm | 7 h 45 | 133 g |
+| 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 4 h 27 | 69 g |
+| 12 | [Diffuser](cad/stl/diffuser.stl) | PLA, white | 0.15 mm | 2 h 16 | 21 g |
 | | **Total** | | | **72 h 17** | **1145 g** |
 
 The diffuser is in white PLA for now, to test the light.
@@ -259,6 +259,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.5.2   | 2026-12-29 | Link the parts to their STL files in the table of print times |
 | 3.5.1   | 2026-12-29 | Number the plates in the table of print times |
 | 3.5.0   | 2026-12-29 | Add the print times of each plate |
 | 3.4.0   | 2026-12-28 | Add the section about gestures and sounds |
