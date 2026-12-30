@@ -111,23 +111,29 @@ No glue is needed, except 2 strips of double-sided tape under the LED ring and t
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
 - **Keep the layers in the direction that the strength check assumes.** Stack them along Z for `base_shell` (upside down), `yaw_cradle`, `column`, `lower_arm`, `upper_arm` and `bottom_plate`, along Y for the hubs and `wrist_cap`, and along X for `neck`, `head_rear`, `lampshade` and `light_plate`. The axes are those of the STL files.
-- **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports under the 4 screw posts of `base_shell`, which start in mid-air when it is upside down, and in the bar tunnels of `bottom_plate`. Take these out from above, through the windows in the roof. The pockets of the feet need no support: pierce the thin skin that closes their screw holes.
+- **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports in the bar tunnels of `bottom_plate`, and take them out from above, through the windows in the roof. The rest of the base needs none.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
 - **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
+- **The shade and the light plate turn to lock.** Push the shade in, turned by 28° counterclockwise, then turn it clockwise until it clicks. Do the same with the light plate, turned by 16°. To open one, lift its springy arm with a small screwdriver and turn it back. The arm of the shade is behind the light plate, and the arm of the light plate is behind the shade liner.
+- **The camera clicks in behind the light plate.** Put its 4 holes over the pins, then push until the 4 fingers close.
 - **Screw the camera cover on last.** It turns clockwise by hand, for about half a turn. It clamps the diffuser, which holds the shade liner. Unscrew it to reach the LEDs and the camera.
 - **Press the heel and the column cap in by hand.** Small ribs hold them. To remove them, put a small screwdriver in the notch.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
-- **The feet snap in** over the 4 screws of the bottom plate. To open the base, pull them out.
+- **The base closes without screws.** Press the bottom plate until its 8 clips click, then push the feet in. Each foot locks the clip behind it. To open the base, pull the feet out with a screwdriver, then lift the plate at the slot in the middle of the rear edge.
+- **The speaker and the microphones click in too.** Put the hole of a speaker lug over the pin, then push. Slide the microphone bar up behind the front face.
+- **Print the feet in PETG or in TPU 95A.** `feet.stl` takes discs of rubber, `stl/test/foot_soft.stl` needs none.
+- **Try the clips first.** Print `clip_shell`, `clip_plate` and `foot_hard` from `stl/test/`: one corner of the base, without supports, in about an hour.
+- **Try the lock of the shade too.** Print `bayonet_shell` and `bayonet_shade` from `stl/test/`, with supports, in about an hour.
 
 ### Print times
 
-PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate, in the order of printing. Click a part to see it in 3D.
+PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal speed and with supports. One line is one plate, in the order of printing. Click a part to see it in 3D. The times of plates 02, 03, 04, 09 and 10 date from the version with screws.
 
 | No. | Plate | Material | Layer | Time | Filament |
 |---:|---|---|---|---:|---:|
 | 01 | Test pieces: [vents](cad/stl/test/vent_corner.stl), [inserts](cad/stl/test/insert_test.stl) | PETG | 0.2 mm | 2 h 22 | 24 g |
-| 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl), [speaker ring](cad/stl/speaker_ring.stl) | PETG | 0.2 mm | 3 h 12 | 38 g |
+| 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl) | PETG | 0.2 mm | 3 h 12 | 38 g |
 | 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 32 | 147 g |
 | 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 12 h 49 | 232 g |
 | 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 40 | 72 g |
@@ -199,22 +205,25 @@ Run this after each change, on the parts that changed. Allow a few minutes and s
 uv run --with gmsh --with scikit-fem --with pyamg --with trimesh python stress.py PART...
 ```
 
+To run one load only, add its name: `stress.py lampshade:bumped`.
+
 `stress.py` loads each part with the worst effort that it can meet: a servo that pushes against a wall (30 kg·cm), a lamp picked up by the head, a knock of 20 N. It prints a safety factor: the strength of the plastic divided by the highest stress. Under 2.5, the part needs more material.
 
 | Part | Lowest safety factor |
 |------|---------------------:|
-| `lampshade` | 3.3 |
-| `bottom_plate` | 3.3 |
-| `base_shell` | 4.7 |
+| `lampshade` | 2.7 |
+| `bottom_plate` | 2.8 |
+| `base_shell` | 4.2 |
+| `foot` | 4.6 |
 | `lower_arm` | 5.6 |
 | `yaw_cradle` | 7.1 |
 | `hub_shoulder`, `hub_elbow` | 8.3 |
 | `neck` | 8.5 |
 | `upper_arm` | 8.8 |
+| `light_plate` | 9.4 |
 | `column` | 9.7 |
-| `light_plate` | 15.8 |
+| `head_rear` | 9.9 |
 | `wrist_cap` | 24.1 |
-| `head_rear` | 29.9 |
 
 Limits of the calculation:
 
@@ -233,7 +242,7 @@ Six parts were also checked with 3D Builds, a separate and stricter tool. It pus
 | `upper_arm`, wrist end, screws carry half | 4.6 | 2.8 | mouth of the pocket |
 | `upper_arm`, wrist end, no screws | 1.5 | 0.9 | mouth of the pocket |
 
-`neck` reaches 5.1 and `head_rear` 7.1 under a knock. The lower arm reached 2.9. After these tests, the play around the wrist servo went from 0.08 to 0.15 mm, so that the screws work first.
+`neck` reaches 5.1 and `head_rear` 7.1 under a knock (before the shade turned to lock). The lower arm reached 2.9. After these tests, the play around the wrist servo went from 0.08 to 0.15 mm, so that the screws work first.
 
 What this means for you:
 
@@ -263,6 +272,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.7.0   | 2026-12-30 | Explain the clips of the base and the parts of the head that turn to lock, add their test pieces, update the safety factors |
 | 3.6.1   | 2026-12-30 | Explain the windows, the names and the foot pockets of the bottom plate, update its print time |
 | 3.6.0   | 2026-12-29 | Explain how the camera cover, the heel and the column cap hold, add the check of loose parts, update the print times |
 | 3.5.2   | 2026-12-29 | Link the parts to their STL files in the table of print times |

@@ -39,7 +39,9 @@ Y_CHEEK, T_CHEEK = 25.3, 5.4       # side plates of the lower arm
 R_BODY = 20.5                   # half height of the bodies around the bearings
 
 BASE, R_BASE, T_BASE = 186.0, 30.0, 3.0
-FEET, X_MICS = [(x, y) for x in (-82, 82) for y in (-69, 69)], 87.0
+R_FOOT, A_FOOT = 20.2, math.radians(30)     # from the middle of the round corner of the base to the foot; direction, off the diagonal to clear a post
+FEET = [(a * (63 + R_FOOT * math.cos(A_FOOT)), b * (63 + R_FOOT * math.sin(A_FOOT))) for a in (-1, 1) for b in (-1, 1)]
+X_MICS = 87.0
 Z_BOTTOM, Z_DECK = 6.0, 58.7
 Z_THRUST, H_THRUST = 49.7, 5.04     # AXK4565 thrust bearing: 45 × 65, 3 mm + two 1 mm washers
 R_CUP = 34.6
@@ -180,6 +182,71 @@ def vents():
     return holes
 
 
+# --- Clips of the base ---------------------------------------------------------------------
+# The bottom plate holds by 8 springy clips, one in each corner and one in the middle of each side. A foot, pushed from below
+# right behind a corner clip, keeps it from bending back: with the feet in place, the plate cannot come off.
+# Profiles: distance from the middle of the corner (the wall is at 27), height.
+Z_CLIP, CLIP_BITE = 22.4, 0.85                                       # the shoulder sits between two rows of vents
+CLIP = [(25.5, 20), (24.6, Z_BOTTOM + 4), (24.6, Z_BOTTOM + 2.9),          # thinner towards the tip: the whole arm bends
+        (26.85, Z_BOTTOM + 2.9), (26.85, Z_CLIP), (26.85 + CLIP_BITE, Z_CLIP + CLIP_BITE), (26.85 + CLIP_BITE, Z_CLIP + 1.7), (26.6, 27.2), (25.5, 27.2)]
+NOTCH_AT = [(26, Z_CLIP - 0.85), (28, Z_CLIP + 1.15), (28, Z_CLIP + 2.1), (26, 28.6)]
+
+
+def corners():
+    """Frames of the 4 corners: origin in the middle of the rounding, x towards the foot."""
+    return [Plane((63 * a, 63 * b, 0), x_dir=(a * math.cos(A_FOOT), b * math.sin(A_FOOT), 0), z_dir=(0, 0, 1)).location for a in (-1, 1) for b in (-1, 1)]
+
+
+def sides():
+    """Frames of the clips on the flat walls, clear of the steel bars, the jack and the boards."""
+    return [Plane((63 * a + u * b, 63 * b + u * a, 0), x_dir=(a, b, 0), z_dir=(0, 0, 1)).location for a, b, u in SIDE_CLIPS]
+
+
+SIDE_CLIPS = [(1, 0, 0), (-1, 0, -20), (0, 1, 45), (0, -1, -35)]    # outward direction, place along the wall
+
+
+def outline(points):
+    return Plane.XZ * make_face(Polyline(*points, close=True))
+
+
+def clips():
+    c = extrude(outline(CLIP), 6, both=True)
+    pad = extrude(outline([(25.7, 17.4), (24.4, 18.7), (24.4, 22.4), (25.7, 23.7)]), 4, both=True)      # what the foot leans on
+    round_ = (revolve(outline([(20, 0), *CLIP[3:-1], (20, 27.2)]), Axis.Z) & extrude(outline([*CLIP[:3], (40, Z_BOTTOM + 2.9), (40, 27.2), CLIP[-1]]), 6, both=True)) + pad
+    return [q * round_ for q in corners()] + [q * c for q in sides()]
+
+
+def mic_rails():
+    """The bar (110 × 11 × 1.5 mm) slides up between the front face and two rails, until two clips close under its edge.
+
+    Everything hangs from the ceiling of the base, which is printed upside down: no supports.
+    """
+    back, low, top = X_MICS - 1.5, Z_MICS - 5.5, Z_DECK - T_BASE + 0.1        # rear face and lower edge of the bar, ceiling
+    r = None
+    for s in (-1, 1):
+        y = lambda a, b: sorted((s * a, s * b))                      # noqa: B023, E731
+        rail = block(back - 1.8, X_MICS + 0.1, *y(52, 57), low - 0.5, top) - block(back - 0.1, X_MICS + 1, *y(50, 55.2), 0, low + 11.05)
+        clip = outline([(back - 1.7, top), (back - 0.05, top), (back - 0.05, low), (back - 0.05 + MIC_BITE, low - MIC_BITE), (back - 0.05 + MIC_BITE, low - MIC_BITE - 0.4),
+                        (back - 0.9, low - 3.6), (back - 1.7, low - 3.6)])
+        r = [*(r or []), rail, Pos(0, s * 33, 0) * extrude(clip, 3, both=True)]
+    return Compound(children=r)
+
+
+MIC_BITE = 0.9
+
+
+def foot_hole():
+    return block(R_FOOT - 4.15, R_FOOT + 4.15, -4.15, 4.15, 0, 40)
+
+
+def foot_collar():
+    """Long enough for the prongs of the foot to bend without breaking; open towards the clip."""
+    return block(R_FOOT - 6, R_FOOT + 3.7, -6, 6, Z_BOTTOM + 2.9, Z_COLLAR) - foot_hole()
+
+
+Z_COLLAR = 17.0
+
+
 def base_shell():
     # Printed upside down: the flat end of a fillet would hang in the air and sag, all around the most visible edge.
     # So the round stops at 45° and a tangent slope finishes it.
@@ -195,17 +262,15 @@ def base_shell():
         for y in (-12, 12):
             s += cyl_z(4.2, Z_THRUST - 3, Z_DECK - 1, x, y)
             s -= cyl_z(R_INSERT, Z_THRUST - 4, Z_THRUST + 4, x, y)
-    for x, y in FEET:                                                # bottom plate screws
-        foot = cyl_z(4.5, Z_BOTTOM + 3, 14.6, x, y) + Pos(x, y, 14.6) * Cone(4.5, 0.2, 4.3, align=BOTTOM)
-        corner = block(min(x, x * 1.3), max(x, x * 1.3), min(y, y * 1.3), max(y, y * 1.3), Z_BOTTOM + 3, 14.6)
-        s += foot + (corner & prism(BASE - 1, R_BASE - .5, 0, 60))
-        s -= cyl_z(R_INSERT, 0, Z_BOTTOM + 10, x, y)
+    for c in corners():
+        s -= c * (revolve(outline(NOTCH_AT), Axis.Z) & block(0, 40, -6.6, 6.6, 0, 60))
+    for c in sides():
+        s -= c * extrude(outline(NOTCH_AT), 6.6, both=True)
     # Microphone bar: a flat pad inside the front face, 4 small holes
     s += block(X_MICS, 90.5, -57, 57, Z_MICS - 6, Z_DECK - 1)
     for y in (-49.5, -16.5, 16.5, 49.5):
         s -= cyl_x(0.9, 80, 100, y, Z_MICS - 0.65)
-    for y in (-31.25, 31.25):
-        s -= cyl_x(1.25, 80, 91.6, y, Z_MICS)
+    s += mic_rails()
     # Rear face: 12 V jack, then a 6 × 6 × 10 mm tactile switch whose Ø 3.5 stem shows. Its perfboard (14 × 16) drops into
     # a pocket and a post of the bottom plate holds it from behind.
     s -= cyl_x(4.1, -100, -80, 0, 30)
@@ -224,12 +289,10 @@ BALLAST = [(-65.0, 65.0, 57.5), (-20.0, 65.0, -57.5)]     # steel bars: x from, 
 def bottom_plate(bare=False):
     """Carries everything that is not on the shell. The steel bars slide into two tunnels and a tongue clicks behind them.
 
-    bare: without the letters and the skins to pierce, which carry no load and make the mesh of stress.py too fine.
+    bare: without the letters and the holes of the speaker, which carry no load and make the mesh of stress.py too fine.
     """
     z = Z_BOTTOM + 3
     f = prism(BASE - 0.4, R_BASE - 0.2, Z_BOTTOM, z)
-    for x, y in FEET:
-        f -= cyl_z(1.7, Z_FOOT_SCREW + (0 if bare else 0.3), 20, x, y) + cyl_z(5.1, 0, Z_BOTTOM + 0.5, x, y) + cyl_z(5.4, Z_BOTTOM + 0.5, Z_FOOT_SCREW, x, y)     # the feet snap in here. The skin left under the screw hole bridges the pocket without supports: pierce it
     for x0, x1, cy in BALLAST:
         f += block(x0 - 2.4, x1 + 5, cy - 22.4, cy + 22.4, z - 0.1, 19.7)
     for x0, x1, cy in BALLAST:
@@ -245,14 +308,14 @@ def bottom_plate(bare=False):
             f += cyl_z(r + 1.6, z - 0.1, seat, x, y) + Pos(x, y, seat - 0.1) * Cone(r, r - 0.3, top - seat + 0.7, align=BOTTOM)
     for x0, x1, cy in BALLAST:
         f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7) - block(x1 + 0.3, x1 + 5.1, cy - 5, cy + 5, 13, 20)   # keep the posts out of the tunnels, but not the catch of the tongue
-    sx, sy = SPEAKER                                                  # speaker: grille underneath, clamping ring above
-    f -= cyl_z(1.4, 0, 20, sx, sy)
-    for rr, n in ((5, 6), (10, 12), (15, 18), (20, 24)):
-        for x, y in bolt_circle(n, rr):
-            f -= cyl_z(1.4, 0, 20, sx + x, sy + y)
-    for x, y in SPEAKER_SCREWS:
-        f += cyl_z(3.6, z - 0.1, z + 1.5, x, y)
-        f -= cyl_z(1.25, Z_BOTTOM + 1.2, 20, x, y)
+    sx, sy = SPEAKER                                                  # speaker: grille underneath, 4 clips around it
+    holes = [(3.8 * (a + b / 2), 3.8 * b * math.sqrt(0.75)) for a in range(-12, 13) for b in range(-7, 8)]      # honeycomb, half open: the sound must not choke here
+    if not bare:
+        f -= Compound(children=[cyl_z(1.45, 0, z + 1, sx + x, sy + y) for x, y in holes if math.hypot(x, y) < 21.5])
+    f += cyl_z(3.4, z - 0.1, z + 1.4, *SPEAKER_LUGS[0]) + Pos(*SPEAKER_LUGS[0], z + 1.3) * Cone(1.8, 1.5, 2.2, align=BOTTOM)     # in the hole of a lug: it cannot turn
+    for a in FINGERS:
+        cut, add = speaker_clips(a)
+        f = f - cut + add
     f += block(47.4, 77.6, -23.1, 33.1, Z_BOTTOM + 2, 13) - block(49, 76, -21.5, 31.5, z, 20)   # tray for the 5 V converter
     f += block(-85.3, -67.7, 34.2, 61.8, Z_BOTTOM + 2, 13) - block(-83.7, -69.3, 35.8, 60.2, z, 20)   # tray for the LED driver
     x, y = X_BUTTON, Y_BUTTON                                         # holds the board of the button against the shell
@@ -263,6 +326,11 @@ def bottom_plate(bare=False):
     f += block(-70, -47.6, -11, 11, Z_BOTTOM + 2, 12) - block(-68.4, -49, -9.6, 9.6, z, 20)   # tray for the wire connectors
     for h in HOOKS:                                                    # last: the cuts above would saw them off
         f += hook(*h)
+    for c in corners():
+        f = f + c * foot_collar() - c * foot_hole()
+    for c in clips():
+        f += c
+    f -= block(-94, -90.4, -6, 6, z - 1, z + 1)                        # for the screwdriver that opens the base
     for name in () if bare else LABELS:
         f += label(*name)
     return f
@@ -311,35 +379,75 @@ def hook(edge, out, top, width):
     return plane.location * extrude(p, width / 2, both=True)
 
 
-SPEAKER_SCREWS = [(SPEAKER[0] + s * 30 * math.sqrt(0.5), SPEAKER[1] - s * 30 * math.sqrt(0.5)) for s in (-1, 1)]
+SPEAKER_LUGS = [(SPEAKER[0] + s * 30 * math.sqrt(0.5), SPEAKER[1] - s * 30 * math.sqrt(0.5)) for s in (-1, 1)]
 
 
-def speaker_ring():
-    """Presses the two lugs of the speaker onto the bottom plate, around its rim."""
-    z = Z_BOTTOM + 5.4
-    b = cyl_z(29.2, z, z + 2.5, *SPEAKER)
-    for x, y in SPEAKER_SCREWS:
-        b += cyl_z(3.6, z, z + 2.5, x, y)
-    b -= cyl_z(26.7, 0, 40, *SPEAKER)
-    b -= cyl_z(5.3, 0, 40, *FEET[0])                                  # the corner post of the shell
-    for x, y in SPEAKER_SCREWS:
-        b -= cyl_z(1.7, 0, 40, x, y)
-    return b
+def sector(r0, r1, z0, z1, a0, a1):
+    """Part of a ring around the speaker, from angle a0 to a1 in degrees."""
+    wedge = make_face(Polyline((0, 0), *[(60 * math.cos(math.radians(a0 + (a1 - a0) * k / 4)), 60 * math.sin(math.radians(a0 + (a1 - a0) * k / 4))) for k in range(5)], close=True))
+    return Pos(*SPEAKER, 0) * ((cyl_z(r1, z0, z1) - cyl_z(r0, z0 - 1, z1 + 1)) & Pos(0, 0, z0 - 1) * extrude(wedge, z1 - z0 + 2))
 
 
-def feet():
-    """Printed: they snap into the bottom plate over its 4 screws and hide them. Under each, 1 mm of room for a disc of rubber."""
-    z = Z_BOTTOM
-    foot = Pos(0, 0, 0.6) * Cylinder(8, z - 0.6, align=BOTTOM) + Cone(7.4, 8, 0.6, align=BOTTOM)
-    foot -= cyl_z(6, -1, 1) + cyl_z(5.6, 2.6, 10)                     # room for the fingers to bend
-    fingers = cyl_z(5.0, 2.5, z + 1.6) + cyl_z(5.15, z + 0.8, z + 1.3)
-    fingers += Pos(0, 0, z + 0.5) * Cone(5.0, 5.3, 0.3, align=BOTTOM) + cyl_z(5.3, z + 0.8, z + 1.1) + Pos(0, 0, z + 1.1) * Cone(5.3, 4.8, 0.5, align=BOTTOM)
-    fingers -= cyl_z(3.8, 2.5, 10) + block(-7, 7, -0.7, 0.7, 2.6, 10) + block(-0.7, 0.7, -7, 7, 2.6, 10)
-    foot += fingers
-    return Compound(children=[Pos(x, y, 0) * foot for x, y in FEET])
+# Four fingers cut out of the plate, around the rim of the speaker. They bend sideways, along the layers. Their hooks lean at
+# 45° on the edge of the rim, 0.15 mm too low on purpose: they press the speaker down, or it would buzz.
+FINGERS, FINGER, SPEAKER_BITE = (-22, 68, 158, 248), 44, 0.85        # first angle of each, angle covered (°), mm
+R_FINGER, T_FINGER, Z_RIM = R_SPEAKER + 0.2, 2.2, Z_BOTTOM + 7.2
 
 
-Z_FOOT_SCREW = Z_BOTTOM + 1.8                                         # under the heads of the 4 screws of the bottom plate
+def speaker_clips(a):
+    """What to cut and what to add for one finger; it is rooted at angle a."""
+    r, t, b = R_FINGER, T_FINGER, a + FINGER
+    cut = sector(r - 1, r + t + 1, Z_BOTTOM - 1, Z_BOTTOM + 4, a, b + 2.2)
+    h = Z_RIM - 0.35
+    hook_ = outline([(r + 0.5, h - 0.5), (r - SPEAKER_BITE, h + SPEAKER_BITE), (r - SPEAKER_BITE, h + 1.5), (r + 0.5, h + 4)])
+    add = sector(r, r + t, Z_BOTTOM, Z_RIM + 1, a - 2, b) + sector(r, r + t, Z_BOTTOM, h + 4, b - 12, b)
+    return cut, add + (Pos(*SPEAKER, 0) * revolve(hook_, Axis.Z) & sector(20, 40, 0, 40, b - 12, b))
+
+
+def foot(soft=False):
+    """Pushed in from below. Two prongs spread above the collar of the bottom plate and lean on the clip of the corner.
+
+    Printed on its flat side, so that the layers run along the prongs. The hard one (PETG) takes a disc of rubber under it.
+    The soft one (TPU 95A) needs none, and its slot closes when you push: then the plastic itself must squeeze through.
+    """
+    z, slot = Z_BOTTOM, 0.5 if soft else 1.7
+    f = cyl_z(8, 0.6, z) + Cone(7.4, 8, 0.6, align=BOTTOM)
+    if not soft:
+        f -= cyl_z(5.5, -1, 1, 1) + block(-9, 9, -9, 9, -1, 0.3)
+    side = [(0, z - 0.1), (4, z - 0.1), (4, Z_COLLAR + 0.05), (4.9, Z_COLLAR + 0.95), (4.9, Z_COLLAR + 1.4), (3.1, 22), (0, 22)]
+    pin = make_face(Polyline(*side, *[(-y, h) for y, h in side[::-1]][1:-1], close=True))
+    f += extrude(Plane.YZ * pin, 4, both=True)
+    f -= block(-9, 9, -slot, slot, 2.4, 30)
+    f -= block(-9, -4, -9, 9, -1, 30)                                  # the side to print on
+    for y in (-8, 8):
+        f -= block(-2.5, 2.5, y - 2, y + 2, z - 1.2, z + 0.1)          # for the screwdriver that pulls it out
+    return Pos(R_FOOT, 0, 0) * f
+
+
+def feet(soft=False):
+    return Compound(children=[c * foot(soft) for c in corners()])
+
+
+def clip_test():
+    """One corner of the shell, the same corner of the plate and one foot of each kind, laid as printed: to try the clips first."""
+    x = 63 + R_FOOT * math.cos(A_FOOT) - 20
+    side = Pos(0, 0, 4) * Rot(0, -90, 0)                             # a foot lies on its flat side
+    return {
+        "clip_shell": Rot(180, 0, 0) * (base_shell() & block(x, 94, 45, 94, 0, 32)),
+        "clip_plate": bottom_plate(bare=True) & block(71, 94, 45, 94, 0, 40),
+        "foot_hard": side * Pos(-R_FOOT, 0, 0) * foot(),
+        "foot_soft": side * Pos(-R_FOOT, 0, 0) * foot(soft=True),
+    }
+
+
+def bayonet_test():
+    """The two halves of the lock between the shade and the rear shell, laid as printed: to try it before the long prints."""
+    core = lambda x0, x1, hole: cyl_x(32.5, x0, x1, 0, Z_HEAD) - cyl_x(hole, 0, 90, 0, Z_HEAD)                      # noqa: E731
+    down = lambda q, turn, x: Rot(0, turn, 0) * Pos(-x, 0, -Z_HEAD) * q                      # noqa: E731
+    return {
+        "bayonet_shell": down(head_rear() & core(4.5, X_SEAM, 23.3), 90, X_SEAM),
+        "bayonet_shade": down(lampshade() & core(10, X_BULKHEAD, 18.5), 90, X_BULKHEAD),
+    }
 
 
 def insert_test():
@@ -563,9 +671,14 @@ Y_NECK = 25.2
 PROFILE = [(-47, 27.0), (0, 30.2), (25, 33.6), (60, 62.6), (85, 81.0)]
 SLOPES = [(1, 0.05), (1, 0.55)]     # at the rear and at the rim
 X_SEAM, T_HEAD = 14.0, 2.4
-X_BULKHEAD = X_SEAM + 4.4         # the shade hangs from 2 screws here: 2.4 mm was too weak to lift the lamp by the rim
-PLATE_SCREW_ANGLES = (90, 210, 330)
-PLATE_SCREW_RADIUS = 42.0             # between the LED ring and the centre disc, away from the outer skin
+X_BULKHEAD = X_SEAM + 4.4         # the shade hangs from here: 2.4 mm was too weak to lift the lamp by the rim
+
+# Two bayonets. The shade turns by 28° behind the lip of the rear shell, the light plate by 16° behind the seat of the shade.
+# Both lock in the direction that tightens the camera cover. The teeth lean at 45°, which prints without supports.
+# In each, a springy arm drops a tooth into a hole: lift it with a small screwdriver to open.
+# Angles around the optical axis, from +y towards +z. Below 330° and above 210° the shade teeth would meet the neck.
+SHADE_TEETH, SHADE_TURN, SHADE_HALF = (100, 200, 340), 28, 13
+PLATE_TEETH, PLATE_TURN, PLATE_HALF = (90, 210, 330), 16, 6
 
 
 def head_solid(e=0.0):
@@ -585,6 +698,24 @@ def head_solid(e=0.0):
     return Pos(0, 0, Z_HEAD) * v
 
 
+def whole_skin(part, x0, x1, openings=None):
+    """Stop if something cuts through the outer skin of the head, where everybody would see it."""
+    skin = (head_solid(0.2) - head_solid(0.9)) & block(x0, x1, -100, 100, Z_HEAD - 100, Z_HEAD + 100)
+    if openings:
+        skin -= openings
+    lost = skin - part
+    lost = sum(q.volume for q in lost.solids()) if lost else 0
+    assert lost < 1, f"{lost:.0f} mm³ missing in the skin of the head"
+    return part
+
+
+def slice_(a0, a1):
+    """Wedge around the optical axis, from angle a0 to a1."""
+    n = max(2, math.ceil((a1 - a0) / 15))
+    points = [(0, 0)] + [(150 * math.cos(math.radians(a0 + (a1 - a0) * k / n)), 150 * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+    return Pos(0, 0, Z_HEAD) * extrude(Plane.YZ * make_face(Polyline(*points, close=True)), 90, both=True)
+
+
 def head_rear():
     z = Z_HEAD
     rear = block(-60, X_SEAM, -90, 90, z - 90, z + 90)
@@ -595,12 +726,18 @@ def head_rear():
     cradle -= block(-28, 2, -30, 30, z - 9, z + 9)
     cradle += block(-39, -S_REAR - GAP, -15.2, 15.2, z - 6, z + 6)
     n += cradle & inner
-    for y in (-22.5, 22.5):
-        n += (cyl_x(5.0, -10, 14, y, z) + block(-10, 14, min(y, y * 1.6), max(y, y * 1.6), z - 5, z + 5)) & inner   # merged with the shell, no slit
-        n -= cyl_x(R_INSERT, 5, 20, y, z)
+    lip = revolved([(X_SEAM, 27.4), (12.4, 27.4), (9.0, 30.8), (9.0, 33), (X_SEAM, 33)])
+    for a in SHADE_TEETH:                                              # way in, then a stop
+        lip -= slice_(a + SHADE_TURN - SHADE_HALF - 0.8, a + SHADE_TURN + SHADE_HALF + 0.8) & revolved([(0, 20), (0, 29.4), (20, 29.4), (20, 20)])
+        lip += slice_(a - SHADE_HALF - 5, a - SHADE_HALF - 0.4) & revolved([(X_SEAM, 27.4), (12.4, 27.4), (10.2, 28.4), (8, 30.8), (8, 33), (X_SEAM, 33)])
+    n -= Compound(children=[slice_(t - SHADE_HALF - 0.4, t + SHADE_TURN + SHADE_HALF + 0.8) & revolved([(9.9, 26), (9.9, 28.8), (11.0, 28.8), (13.8, 26)]) for t in SHADE_TEETH])     # path of the teeth
+    n -= Compound(children=[slice_(t + SHADE_TURN - SHADE_HALF - 0.8, t + SHADE_TURN + SHADE_HALF + 0.8) & revolved([(9.9, 27), (15, 27), (15, 28.8), (9.9, 28.8)]) for t in SHADE_TEETH])
+    lip += slice_(42, 66) & revolved([(X_SEAM, 23.4), (12.2, 23.4), (4.5, 31.1), (4.5, 33), (X_SEAM, 33)])       # for the tooth of the arm
+    n += lip & inner
+    n -= slice_(50, 58.2) & revolved([(12, 24.4), (15, 24.4), (15, 27.7), (12, 27.7)])
     n -= cyl_z(12.8, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
     n -= block(0, 20, -12.8, 12.8, 20, z - 17)                        # the horn goes in from the front
-    return n
+    return whole_skin(n, -35, X_SEAM - 0.1, cyl_z(13.5, 0, z) + block(-1, 20, -13.5, 13.5, 0, z))     # the neck comes in from below
 
 
 # The 32 LEDs are 10 mm apart: the diffuser needs almost as much distance to hide them.
@@ -610,28 +747,35 @@ H_DIFF, T_DIFF = 7.5, 1.6         # dome height, ring thickness
 X_CAMERA = 59.1                  # front face of the camera board
 
 
-def lampshade():
+def lampshade(bare=False):
+    """`bare`: without the 3 small ribs against rattle, which carry no load and slow the strength test."""
     front = block(X_SEAM, 90, -90, 90, Z_HEAD - 90, Z_HEAD + 90)
     a = (head_solid() - head_solid(T_HEAD)) & front
     inner = head_solid(T_HEAD / 2)                                   # nothing inside may show through the outer skin
     disc = lambda r, x0, x1: cyl_x(r, x0, x1, 0, Z_HEAD)               # noqa: E731
     a += (disc(40, X_SEAM, X_BULKHEAD) & inner) - disc(17, 0, 30)           # bulkhead: closes the rear shell and holds the servo
-    a += disc(27.2, 11.6, 14.1) - disc(25.6, 0, 30)
+    for t in SHADE_TEETH:
+        a += slice_(t - SHADE_HALF - 8, t + SHADE_HALF + 8) & revolved([(10.6, 25.4), (12.6, 23.4), (14.1, 23.4), (14.1, 25.4)])      # a knock on the rim pulls here
+        a += slice_(t - SHADE_HALF, t + SHADE_HALF) & revolved([(10.2, 25.2), (14.1, 25.2), (14.1, 27.2), (12.45, 27.2), (11.05, 28.6), (10.2, 28.6)])
+        if not bare:
+            a += slice_(t - 1.5, t + 1.5) & revolved([(10.5, 27), (12.9, 27), (11.3, 28.6), (10.5, 28.6)])         # crushed a little: no rattle
     for y in (-11.4, 11.4):
-        a += block(S_FRONT + 0.3, 14.2, y - 1.2, y + 1.2, Z_HEAD - 14, Z_HEAD + 14)
+        a += block(S_FRONT + 0.3, 14.2, y - 1.2, y + 1.2, Z_HEAD - 13, Z_HEAD + 13)
     a -= cyl_z(12.6, 20, 48)                                          # the neck turns right behind
     for y in (-14, 14):                                               # LED and camera wires
         a -= cyl_x(4, 13, 30, y, Z_HEAD + 14)
-    for y in (-22.5, 22.5):
-        a -= cyl_x(1.7, 0, 30, y, Z_HEAD)
-        a -= cyl_x(5.4, 0, 14, y, Z_HEAD) + block(0, 14, min(y, y * 1.4), max(y, y * 1.4), Z_HEAD - 5.4, Z_HEAD + 5.4)
+    a -= slice_(4, 65) & revolved([(16, 23.9), (30, 23.9), (30, 28.8), (16, 28.8)])                          # the arm: 2 mm thick, free on 3 sides
+    a -= slice_(4, 65) & revolved([(13, 23.9), (30, 23.9), (30, 24.6), (13, 24.6)])
+    a -= slice_(4, 65) & revolved([(13, 28.1), (30, 28.1), (30, 28.8), (13, 28.8)])
+    a -= slice_(60, 65) & revolved([(13, 23.9), (30, 23.9), (30, 28.8), (13, 28.8)])
+    a += slice_(50.4, 57.8) & revolved([(12.5, 24.8), (14.1, 24.8), (14.1, 27.3), (12.5, 27.3)]) - Pos(12.5, 0, Z_HEAD) * Rot(50.4, 0, 0) * Pos(0, 26, 0) * Rot(0, 0, 50) * Box(1.6, 1.6, 9)
     a += (disc(70, 57, 60) & inner) - disc(53, 0, 80)                  # seat for the light plate
-    for t in PLATE_SCREW_ANGLES:
-        y, z = PLATE_SCREW_RADIUS * math.cos(math.radians(t)), Z_HEAD + PLATE_SCREW_RADIUS * math.sin(math.radians(t))
-        rib = Pos(0, 0, Z_HEAD) * Rot(t, 0, 0) * block(38, 60, PLATE_SCREW_RADIUS, 64, -1.2, 1.2)
-        a += (cyl_x(3.4, 38, 60, y, z) + rib) & inner
-        a -= cyl_x(1.05, 49, 70, y, z)
-    return a
+    a -= revolved([(56.9, 50), (58.6, 52.9), (56.9, 54.6)])
+    for t in PLATE_TEETH:
+        a -= slice_(t + PLATE_TURN - PLATE_HALF - 0.8, t + PLATE_TURN + PLATE_HALF + 0.8) & revolved([(56.5, 50), (61, 50), (61, 55.1), (56.5, 55.1)])     # no further back: the outer skin is there
+        a += slice_(t - PLATE_HALF - 4, t - PLATE_HALF - 0.4) & revolved([(56, 53), (57.2, 53), (58.9, 53), (58.9, 56), (56, 56)])      # stop
+    a -= slice_(56, 61.2) & revolved([(58.4, 54.6), (61, 54.6), (61, 57.7), (58.4, 57.7)])                   # for the tooth of the arm
+    return whole_skin(a, X_SEAM + 0.1, 80)
 
 
 R_THREAD = (37.4, 38.3)            # root and crest
@@ -656,17 +800,27 @@ def thread(x0, x1, play=0.0):
     return Pos(x0, 0, Z_HEAD) * Rot(0, 90, 0) * Rot(0, 0, turn(x0)) * core
 
 
-def light_plate():
-    """Same colour as the shade: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light."""
+def light_plate(bare=False):
+    """Same colour as the shade: carries the 32-LED ring in front and the 38 × 38 camera behind, and reflects the light.
+
+    `bare`: a plain tube instead of the thread, whose sharp crests make the strength test fail.
+    """
     p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -7.6, 7.6, Z_HEAD - 7.6, Z_HEAD + 7.6)
     p += cyl_x(R_RING[1] + 1.8, 62.3, 64.4, 0, Z_HEAD) - cyl_x(R_RING[1] + 0.3, 0, 90, 0, Z_HEAD)       # centres the ring by its rim
-    p += thread(62.3, 70.5) - cyl_x(R_THREAD[0] - 1.8, 0, 90, 0, Z_HEAD)        # the camera cover screws on here
+    p += (cyl_x(R_THREAD[0], 62.3, 70.5, 0, Z_HEAD) if bare else thread(62.3, 70.5)) - cyl_x(R_THREAD[0] - 1.8, 0, 90, 0, Z_HEAD)        # the camera cover screws on here
     for y in (-14, 14):                                               # 28 × 28 camera holes
         for z in (-14, 14):
-            p += cyl_x(3, X_CAMERA, 60.1, y, Z_HEAD + z)
-            p -= cyl_x(0.85, 50, 61.9, y, Z_HEAD + z)
-    for t in map(math.radians, PLATE_SCREW_ANGLES):
-        p -= cyl_x(1.3, 50, 70, PLATE_SCREW_RADIUS * math.cos(t), Z_HEAD + PLATE_SCREW_RADIUS * math.sin(t))
+            p += cyl_x(2.6, X_CAMERA, 60.1, y, Z_HEAD + z) + cyl_x(0.9, X_CAMERA - 1.4, X_CAMERA + 0.1, y, Z_HEAD + z)
+    for q in range(4):                                                # 4 fingers around the camera; they bend sideways, along the layers
+        turn = Pos(0, 0, Z_HEAD) * Rot(90 * q, 0, 0)
+        f = extrude(make_face(Polyline((62.4, 19.25), (57.85, 19.25), (57.0, 18.4), (56.6, 18.4), (54.4, 19.9), (54.4, 21.05), (62.4, 21.05), close=True)), 5)
+        p -= turn * block(50, 63, 18.25, 22.05, -11, 9)
+        p += turn * (block(57.6, 62.4, 19.25, 21.05, -12, 8) + Pos(0, 0, 3) * f)
+    for t in PLATE_TEETH:
+        p += slice_(t - PLATE_HALF, t + PLATE_HALF) & revolved([(60.1, 50.2), (55.6, 50.2), (55.6, 54.7), (56.3, 54.7), (58.4, 52.6), (60.1, 52.6)])
+    p -= slice_(30, 66) & revolved([(59, 54.1), (70, 54.1), (70, 54.9), (59, 54.9)])                            # an arm along the edge
+    p -= slice_(62, 66) & revolved([(59, 54.1), (70, 54.1), (70, 60), (59, 60)])
+    p += slice_(56.4, 60.8) & revolved([(58.7, 55.0), (60.1, 55.0), (60.1, 57.4), (58.7, 57.4)]) - Pos(58.7, 0, Z_HEAD) * Rot(56.4, 0, 0) * Pos(0, 56.2, 0) * Rot(0, 0, 50) * Box(1.6, 1.6, 9)
     return p - block(50, 70, -6, 6, Z_HEAD - 55, Z_HEAD - 45.5)
 
 
@@ -724,6 +878,7 @@ def led_ring():
 def camera():
     x = X_CAMERA
     c = block(x - 1.6, x, -19, 19, Z_HEAD - 19, Z_HEAD + 19)
+    c -= Compound(children=[cyl_x(1.1, x - 2, x + 1, y, Z_HEAD + z) for y in (-14, 14) for z in (-14, 14)])
     return c + block(x, x + 4.5, -7, 7, Z_HEAD - 7, Z_HEAD + 7) + cyl_x(7.2, x + 4.5, X_DIFF + 1.2, 0, Z_HEAD)
 
 
@@ -731,7 +886,7 @@ def speaker():
     x, y = SPEAKER
     z = Z_BOTTOM + 3
     lugs = Pos(x, y, z + 1.9) * Rot(0, 0, -45) * Box(68, 8, 0.8)
-    for a, b in SPEAKER_SCREWS:
+    for a, b in SPEAKER_LUGS:
         lugs -= cyl_z(2.1, 0, 40, a, b)
     return (cyl_z(25, z, z + 1.6, x, y) + cyl_z(R_SPEAKER, z + 1.5, z + 4.2, x, y) + lugs                 # FRS 5 XTS data sheet
             + Pos(x, y, z + 4.1) * Cone(24.5, 17, 16, align=BOTTOM) + cyl_z(22.5, z + 19, z + 35, x, y))
@@ -777,7 +932,6 @@ def parts():
     return {
         "base_shell": ("base", "shell", base_shell()),
         "bottom_plate": ("base", "dark", bottom_plate()),
-        "speaker_ring": ("base", "dark", speaker_ring()),
         "feet": ("base", "dark", feet()),
         "yaw_cradle": ("base", "dark", yaw_cradle()),
         "column": ("yaw", "shell", column()),

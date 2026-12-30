@@ -61,4 +61,4 @@ if __name__ == "__main__":
             n = max(chosen, key=lambda n: abs(calc[n][0][a]))
             print(f"  {name} {a:9} worst {calc[n][0][a] / .0981:+5.1f} kg·cm ({n}), at rest {rest[0][a] / .0981:+5.1f}")
         x = [calc[n][1].X for n in chosen]
-        print(f"  {name}: centre of gravity from {min(x):+.0f} to {max(x):+.0f} mm, the feet are at ±82")
+        print(f"  {name}: centre of gravity from {min(x):+.0f} to {max(x):+.0f} mm, the feet are at ±80")

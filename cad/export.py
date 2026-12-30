@@ -51,7 +51,13 @@ if __name__ == "__main__":
         (STL / "test").mkdir(exist_ok=True)
         corner = parts["base_shell"][2] & lamp.block(-94, -38, 38, 94, 14, 60)
         export_stl(Rot(180, 0, 0) * corner, STL / "test" / "vent_corner.stl", tolerance=0.02, angular_tolerance=0.1)
+        for name, shape in lamp.clip_test().items():                  # a corner of the base, its clip and the two kinds of feet
+            export_stl(shape, STL / "test" / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
         export_stl(lamp.insert_test(), STL / "test" / "insert_test.stl", tolerance=0.02, angular_tolerance=0.1)
+    if "lampshade" in chosen:
+        (STL / "test").mkdir(exist_ok=True)
+        for name, shape in lamp.bayonet_test().items():               # the lock between the shade and the rear shell
+            export_stl(shape, STL / "test" / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
     for n in chosen:                                                  # a floating piece would print as a loose crumb
         pieces = {"feet": 4}.get(n, 2 if n.startswith(("caps_shoulder", "caps_upper_arm")) else 1)
         if not n.startswith("x_") and len(parts[n][2].solids()) != pieces:

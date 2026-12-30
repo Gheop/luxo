@@ -24,25 +24,19 @@ The quantities are the exact number that the lamp uses, counted in the CAD model
 
 ### Screws and inserts
 
-All M3 and M2.5 screws are button heads (ISO 7380): the caps have no room for a taller head.
+All M3 screws are button heads (ISO 7380): the caps have no room for a taller head.
 
 | Qty | Screw | Where it goes |
 |----:|-------|---------------|
-| 4 | M3 × 8 | Bottom plate, into inserts; the feet hide them |
 | 4 | M3 × 10 | Base servo cradle, into inserts |
-| 2 | M3 × 10 | Lampshade, into inserts |
 | 16 | M3 × 10 | Hubs, into the horns of the shoulder and elbow servos |
 | 4 | M3 × 8 | Column, into the horn of the base servo |
 | 4 | M3 × 8 | Neck, into the horn of the head servo |
 | 8 | M3 × 6 | Neck, into the horns of the wrist servo |
-| 2 | M3 × 6 | Speaker ring, into the plastic |
-| 2 | M3 × 5 | Microphones, into the plastic |
-| 3 | M2.5 × 8 | Light plate, into the plastic |
 | 4 | M2 × 8 | Wrist servo, into its case |
-| 4 | M2 × 4 | Camera, into the plastic |
-| 10 | M3 × 5.7 brass heat-set insert (ruthex RX-M3x5.7), for a **4.0 mm** hole | 4 for the bottom plate, 4 for the cradle, 2 for the shade |
+| 4 | M3 × 5.7 brass heat-set insert (ruthex RX-M3x5.7), for a **4.0 mm** hole | Base servo cradle |
 
-To order: 22 M3 × 10, 12 M3 × 8, 10 M3 × 6, 2 M3 × 5, 4 M2 × 4 and the small sizes. An assortment of button-head screws (€10.99, choose "button head 10.9"), a few bags of 10 from Audiophonics (€8.50) and a bag of inserts (€8.99) cover everything.
+Only the servos have screws. To order: 20 M3 × 10, 8 M3 × 8, 8 M3 × 6 and 4 M2 × 8. An assortment of button-head screws (€10.99, choose "button head 10.9"), a few bags of 10 from Audiophonics (€8.50) and a bag of inserts (€8.99) cover everything.
 
 ### Wire
 
@@ -80,7 +74,7 @@ In the box already: the 20 cm ribbon cable of the microphones, and the 1 m USB c
 ### Tools
 
 - Soldering iron, also used to press the inserts in
-- Hex keys: 2 mm (M3), 1.5 mm (M2.5) and 1.3 mm (M2)
+- Hex keys: 2 mm (M3) and 1.3 mm (M2)
 - Multimeter, to set the converter to 5.1 V before you connect anything
 - Hacksaw and file for the steel bar
 - Grease for the thrust bearing
@@ -91,13 +85,13 @@ One bag for each group of assembly steps, as in a construction set. Press **Buil
 
 | Bag | Printed parts | Bought parts |
 |-----|---------------|--------------|
-| **1. Base shell** | `base_shell`, `yaw_cradle` | 8 inserts, microphones and 2 M3 × 5, button on its perfboard, jack, 1 servo, 4 M3 × 10 |
+| **1. Base shell** | `base_shell`, `yaw_cradle` | 4 inserts, microphones, button on its perfboard, jack, 1 servo, 4 M3 × 10 |
 | **2. Column** | `column`, `column_cap` | thrust bearing and 2 washers, 4 M3 × 8, 1 servo, 2 bearings, braid with its wires |
 | **3. Lower arm** | `lower_arm`, 2 `hub_shoulder` | nothing: the screws are in bag 6 |
 | **4. Upper arm** | `upper_arm`, `heel`, `wrist_cap` | 2 servos, 4 M2 × 8, 2 bearings |
-| **5. Head** | `neck`, `head_rear`, `lampshade`, `light_plate`, `shade_liner`, `diffuser`, `camera_cover` | 1 servo, 2 inserts, 4 M3 × 8, 2 M3 × 10, LED ring, camera and 4 M2 × 4, 3 M2.5 × 8 |
+| **5. Head** | `neck`, `head_rear`, `lampshade`, `light_plate`, `shade_liner`, `diffuser`, `camera_cover` | 1 servo, 4 M3 × 8, LED ring, camera |
 | **6. Joints** | 2 `hub_elbow`, all the `caps_` | 16 M3 × 10, 8 M3 × 6 |
-| **7. Bottom** | `bottom_plate`, `speaker_ring`, `feet` | steel bars, speaker and 2 M3 × 6, Raspberry Pi and cooler, servo adapter, microphone board, converter, level shifter, 2 lever connectors, USB cables, 4 M3 × 8 |
+| **7. Bottom** | `bottom_plate`, `feet` | steel bars, speaker, Raspberry Pi and cooler, servo adapter, microphone board, converter, level shifter, 2 lever connectors, USB cables |
 
 ## Before you wire
 

@@ -111,19 +111,13 @@ def joints():
     x, y, z = Vector(1, 0, 0), Vector(0, 1, 0), Vector(0, 0, 1)
     circle45 = l.bolt_circle(phase=45)
     j = {
-        "bottom": ("base", "M3 insert", 8, "bottom_plate", "base_shell", 5, [(Vector(a, b, l.Z_FOOT_SCREW), z) for a, b in l.FEET]),
         "cradle": ("base", "M3 insert", 10, "yaw_cradle", "base_shell", 5, [(Vector(a, b, l.Z_THRUST - (8 if a < 0 else 7)), z) for a in (-42, 43) for b in (-12, 12)]),
-        "mics": ("base", "M3", 5, "x_respeaker_mics", "base_shell", 3, [(Vector(l.X_MICS - 1.5, b, l.Z_MICS), x) for b in (-31.25, 31.25)]),
         "column": ("yaw", "M3", 8, "column", "horn yaw", 2, [(Vector(a, b, l.Z_DECK - 3.4), -z) for a, b in l.bolt_circle()]),
         "hubs": ("shoulder", "M3", 10, ("hub_shoulder_left", "hub_shoulder_right", "hub_elbow_left", "hub_elbow_right"), "horn", 2,
                  [(Vector(c + a, s * ((l.FACE_LEFT if s > 0 else l.FACE) + l.HUB_GRIP), b), -s * y) for c in (0, l.L_LOWER) for s in (-1, 1) for a, b in circle45]),
         "neck": ("wrist", "M3", 6, "neck", "horn", 2, [(Vector(a, s * ((l.FACE_LEFT if s > 0 else l.FACE) + l.NECK_GRIP), b), -s * y) for s in (-1, 1) for a, b in circle45]),
         "head": ("wrist", "M3", 8, "neck", "horn", 2, [(Vector(a, b, l.Z_HEAD_HORN - 5.5), z) for a, b in circle45]),
-        "shade": ("roll", "M3 insert", 10, "lampshade", "head_rear", 5, [(Vector(l.X_BULKHEAD, s * 22.5, zh), -x) for s in (-1, 1)]),
-        "light_plate": ("roll", "M2.5", 8, "light_plate", "lampshade", 5, [(Vector(62.4, l.PLATE_SCREW_RADIUS * math.cos(math.radians(t)), zh + l.PLATE_SCREW_RADIUS * math.sin(math.radians(t))), -x) for t in l.PLATE_SCREW_ANGLES]),
-        "camera": ("roll", "M2", 4, "x_camera", "light_plate", 2, [(Vector(l.X_CAMERA - 1.6, a, zh + b), x) for a in (-14, 14) for b in (-14, 14)]),
         "wrist_servo": ("elbow", "M2", 8, "upper_arm", "x_servo_wrist", 2.5, [(Vector(l.L_UPPER - a, s * l.M2_SEAT, b), -s * y) for s, a in ((1, 29.0), (-1, 32.75)) for b in (-10.2, 10.2)]),
-        "speaker": ("base", "M3", 6, "speaker_ring", "bottom_plate", 2.5, [(Vector(a, b, l.Z_BOTTOM + 7.9), -z) for a, b in l.SPEAKER_SCREWS]),
     }
     return j
 

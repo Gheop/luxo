@@ -99,13 +99,50 @@ def plain_shell():
         l.vents = holes
 
 
+def clip_tip(at, half):
+    """End of a clip of the bottom plate, in the frame of that clip."""
+    (o, _, _), a = at.position, math.radians(at.orientation.Z)
+    oy = at.position.Y
+
+    def f(p):
+        x, y = p[0] - o, p[1] - oy
+        return (np.abs(-x * math.sin(a) + y * math.cos(a)) < half) & (p[2] > l.Z_CLIP + 1) & (x * math.cos(a) + y * math.sin(a) > 24)
+    return f, -np.array([math.cos(a), math.sin(a), 0.0])
+
+
+def speaker_tip(p):
+    a = np.degrees(np.arctan2(p[1] - l.SPEAKER[1], p[0] - l.SPEAKER[0]))
+    return (np.abs(a - l.FINGERS[0] - l.FINGER + 6) < 6) & (p[2] > l.Z_RIM + 1.1) & (np.hypot(p[0] - l.SPEAKER[0], p[1] - l.SPEAKER[1]) < 30)
+
+
+def prong(p):
+    return (p[1] > 1.5) & (p[2] > l.Z_COLLAR)
+
+
 def hook_tip(p):
     (x, y), (_, oy), top, w = l.HOOKS[0]
     return (abs(p[0] - x) < w / 2) & (np.abs(p[1] - y) < 2.5) & (p[2] > top + 0.05)
 
 
-PLATE_SCREWS = [(l.PLATE_SCREW_RADIUS * math.cos(math.radians(t)), ZH + l.PLATE_SCREW_RADIUS * math.sin(math.radians(t))) for t in l.PLATE_SCREW_ANGLES]
-SHADE = [(y, ZH) for y in (-22.5, 22.5)]
+
+
+def around(teeth, half, r0, r1, x0, x1):
+    """Contact faces of the teeth of a bayonet, or of what they lean on: angles, distance from the optical axis, x."""
+    def f(p):
+        a, r = np.degrees(np.arctan2(p[2] - ZH, p[1])), np.hypot(p[1], p[2] - ZH)
+        return np.any([np.abs((a - t + 180) % 360 - 180) < half for t in teeth], 0) & (r > r0) & (r < r1) & (p[0] > x0) & (p[0] < x1)
+    return f
+
+
+def lean45(where, level):
+    """Only the 45° faces, where x + r is constant."""
+    return lambda p: where(p) & (np.abs(p[0] + np.hypot(p[1], p[2] - ZH) - level) < 0.06)
+
+
+SHADE = lean45(around(l.SHADE_TEETH, 13, 27.3, 28.7, 10.8, 12.6), 39.8)          # under the lip of the rear shell
+SHADE_TEETH = lean45(around(l.SHADE_TEETH, 14, 27.1, 28.7, 10.8, 12.6), 39.65)
+PLATE_TEETH = lean45(around(l.PLATE_TEETH, 7, 52.5, 54.8, 56.2, 58.5), 111.0)
+SHADE_ARM, PLATE_ARM = around((54,), 5, 24.7, 27.4, 12, 13), around((58.5,), 4, 54.9, 57.5, 58, 59)
 thrust = lambda p: (np.abs(p[2] - l.Z_THRUST) < 0.05) & (np.hypot(p[0], p[1]) < l.R_CUP + 0.1)      # noqa: E731
 seam = lambda p: np.abs(p[0] - l.X_SEAM) < 0.05                                                      # noqa: E731
 arm_root = walls(2, P, x=(-10, 35))
@@ -124,7 +161,8 @@ def wrist_screws(p):
 # part: (shape, layers stacked along, walls in mm, stiffness of the infill against solid, mesh size, held at, {case: loads})
 SOLID, LIGHT = (2.1, 0.30), (1.7, 0.12)       # 5 walls and 50 % infill, 4 walls and 25 %
 PARTS = {
-    "base_shell": (plain_shell, Z, LIGHT, 5.0, near(l.FEET, 2.2, hi=17), {
+    "base_shell": (plain_shell, Z, LIGHT, 5.0, lambda p: p[2] < l.Z_BOTTOM + 3.01, {
+        "microphone clip bent": [("bend", lambda p: (np.abs(p[1] - 33) < 3.1) & (p[2] < l.Z_MICS - 5.6) & (p[2] > 35) & (p[0] < 86.5), -X, l.MIC_BITE)],
         "100 N on the turntable": [force(thrust, -100 * Z)],
         "lifted by the arm": [force(near(CRADLE, 2.2, lo=46), LIFT * Z)],
         "base servo at stall": [twist(near(CRADLE, 2.2, lo=46), Z, (0, 0, 0), STALL)]}),
@@ -154,21 +192,31 @@ PARTS = {
         "lifted by the head": [force(near(BOLTS45, 3.2, lo=l.Z_HEAD_HORN - 5.6, hi=l.Z_HEAD_HORN - 5.4), LIFT * Z)],
         "pushed sideways": [force(lambda p: p[2] > l.Z_HEAD_HORN - 0.01, KNOCK * Y)]}),
     "head_rear": (l.head_rear, X, LIGHT, 3.0, walls(1, 12.6, x=(-35.2, 10)), {
-        "head servo at stall": [twist(near(SHADE, 2.2, axis=0), Z, (0, 0, ZH), STALL)],
-        "shade bumped at the rim": [force(near(SHADE, 2.2, axis=0), KNOCK * Z + KNOCK * 2 * X), force(lambda p: seam(p) & (p[2] < ZH - 20), -KNOCK * 2 * X)]}),
-    "lampshade": (l.lampshade, X, LIGHT, 5.0, near(SHADE, 5.5, lo=13, hi=l.X_BULKHEAD + 0.6, axis=0), {
+        "head servo at stall": [twist(SHADE, Z, (0, 0, ZH), STALL)],
+        "shade bumped at the rim": [force(SHADE, KNOCK * Z + KNOCK * 2 * X), force(lambda p: seam(p) & (p[2] < ZH - 20), -KNOCK * 2 * X)]}),
+    "lampshade": (lambda: l.lampshade(bare=True), X, LIGHT, 5.0, SHADE_TEETH, {
+        "arm lifted": [("bend", SHADE_ARM, X, 1.6)],
+        "pulled by a wire": [force(lambda p: p[0] > 84.5, 20 * X)],
         "bumped at the rim": [force(lambda p: (p[0] > 82) & (p[2] < ZH - 70), KNOCK * Z)],
         "lifted by the rim": [force(lambda p: (p[0] > 82) & (p[2] > ZH + 70), LIFT * Z)]}),
-    "light_plate": (l.light_plate, X, LIGHT, 2.5, near(PLATE_SCREWS, 1.4, axis=0), {
+    "light_plate": (lambda: l.light_plate(bare=True), X, LIGHT, 2.5, PLATE_TEETH, {
+        "arm lifted": [("bend", PLATE_ARM, X, 1.35)],
+        "camera finger bent": [("bend", lambda p: (p[0] < 56) & (p[2] - ZH > 2) & (p[2] - ZH < 8.1) & (p[1] > 18), Y, 0.85)],
         "10 N on the camera": [force(lambda p: (np.abs(p[0] - l.X_CAMERA) < 0.02), 10 * X)]}),
-    "bottom_plate": (lambda: l.bottom_plate(bare=True), Z, LIGHT, 5.0, near(l.FEET, 1.8), {
+    "bottom_plate": (lambda: l.bottom_plate(bare=True), Z, LIGHT, 5.0, lambda p: near(l.FEET, 8)(p) & (p[2] < l.Z_BOTTOM + 0.01), {
+        "corner clip bent": [("bend", *clip_tip(l.corners()[3], 6), l.CLIP_BITE)],
+        "speaker clip bent": [("bend", speaker_tip, X, l.SPEAKER_BITE)],
+        "side clip bent": [("bend", *clip_tip(l.sides()[0], 6), l.CLIP_BITE)],
         "dropped 5 g on the ballast": [force(lambda p: (np.abs(p[2] - l.Z_BOTTOM - 3) < 0.02) & (np.abs(np.abs(p[1]) - 57.5) < 20), -27 * Z)],
         "hook bent to clip a board": [("bend", hook_tip, np.array([0.0, l.HOOKS[0][1][1], 0.0]), SNAP)]}),
+    "foot": (l.foot, X, SOLID, 1.0, lambda p: p[2] < 0.31, {
+        "prong bent": [("bend", prong, -Y, 0.75)]}),
     "wrist_cap": (l.wrist_cap, Y, LIGHT, 2.5, lambda p: p[0] < LU - l.WRIST_END - 0.5, {
         "bumped": [force(lambda p: p[0] > LU + 15, -KNOCK * Z)]}),
 }
 
-LEANS = {                                     # surfaces that rest on a horn, a bearing or the deck
+LEANS = {                                     # surfaces that rest on a horn, a bearing, the deck or the rear shell
+    "lampshade": lambda p: seam(p) & (np.hypot(p[1], p[2] - ZH) > 27.6),
     "column": lambda p: (np.abs(p[2] - l.Z_THRUST - 0.02) < 0.01) | ((np.abs(p[2] - l.Z_THRUST - l.H_THRUST) < 0.05) & (np.hypot(p[0], p[1]) < 32.5)),
     "yaw_cradle": lambda p: np.abs(p[2] - l.Z_THRUST + 3.1) < 0.02,
     "neck": lambda p: ((np.abs(p[1] - l.FACE_LEFT - 0.05) < 0.02) | (np.abs(p[1] + l.FACE + 0.05) < 0.02)) & (np.hypot(p[0], p[2]) < 9.6),
@@ -232,7 +280,7 @@ def traction(m, elem, load):
     return push.assemble(fb, t0=t[0], t1=t[1], t2=t[2]), fb
 
 
-def safety(name):
+def safety(name, only=""):
     build, layers, (wall, core), size, held, cases = PARTS[name]
     clock = time.time()
     TMP.mkdir(parents=True, exist_ok=True)
@@ -264,12 +312,14 @@ def safety(name):
     worst = np.inf
     print(f"{name}: {m.nelements} elements, {b.N} unknowns")
     for case, loads in cases.items():
+        if only not in case:
+            continue
         parts = [traction(m, elem, q) for q in loads]
         f = sum(p[0] for p in parts)
         u, on, s_case = b.zeros(), None, solver
         for _ in range(8):
             r = []
-            u[free] = s_case.solve(f[free], x0=u[free], tol=1e-6, accel="cg", maxiter=400, residuals=r)
+            u[free] = s_case.solve(f[free], x0=u[free], tol=1e-6, accel="cg", maxiter=3000, residuals=r)
             assert r[-1] < 1e-4 * np.linalg.norm(f[free]), "the solver did not converge"
             if rest is None:
                 break
@@ -304,9 +354,10 @@ def safety(name):
 
 
 if __name__ == "__main__":
-    unknown = [n for n in sys.argv[1:] if n not in PARTS]
+    asked = [a.partition(":")[::2] for a in sys.argv[1:]] or [(n, "") for n in PARTS]         # PART or PART:WORDS OF THE CASE
+    unknown = [n for n, _ in asked if n not in PARTS] + [w for n, w in asked if n in PARTS and not any(w in c for c in PARTS[n][-1])]
     if unknown:
         sys.exit(f"no test for {', '.join(unknown)}; choose from {', '.join(PARTS)}")
-    results = {n: safety(n) for n in sys.argv[1:] or PARTS}
+    results = {n: safety(n, w) for n, w in asked}
     print("weakest first: " + ", ".join(f"{n} {s:.1f}" for n, s in sorted(results.items(), key=lambda r: r[1])))
     sys.exit(int(min(results.values()) < ENOUGH))

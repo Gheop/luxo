@@ -35,10 +35,11 @@ class Sequence:
     def step(self, title, note=""):
         self.steps.append({"title": title, "note": note, "moves": []})
 
-    def add(self, parts, frame, *path, bench=None, screw=None):
+    def add(self, parts, frame, *path, bench=None, screw=None, twist=None):
         """Bring new parts in; path = offsets from their place, in the axes of `frame`. No path: they just appear.
 
         screw = (point, mm per turn, mm of thread): the part turns around the last stretch of its path, through `point`.
+        twist = (point, degrees): a bayonet. The part goes straight in, turned by this angle, then turns back in place.
         """
         parts = parts.split() if isinstance(parts, str) else parts
         base = BENCH[bench]
@@ -47,6 +48,8 @@ class Sequence:
         if screw:
             point, lead, length = screw
             self.steps[-1]["moves"][-1]["screw"] = {"point": (world(frame, point) + np.array(tuple(FRAMES[frame].position))).round(2).tolist(), "lead": lead, "length": length}
+        if twist:
+            self.steps[-1]["moves"][-1]["screw"] = {"point": (world(frame, twist[0]) + np.array(tuple(FRAMES[frame].position))).round(2).tolist(), "twist": twist[1]}
         for p in parts:
             assert p not in self.place, p
             self.place[p] = bench
@@ -61,10 +64,9 @@ class Sequence:
 
 def sequence():
     s = Sequence()
-    s.step("Base shell", "Work upside down. Press the 4 + 4 brass inserts in first.")
+    s.step("Base shell", "Work upside down. Press the 4 brass inserts in first. The microphone bar slides up between its rails until it clicks.")
     s.add("base_shell", "base")
-    s.add("x_respeaker_mics", "base", (-25, 0, -80), (-25, 0, 0))
-    s.add("x_screws_mics", "base", (-40, 0, -80), (-40, 0, 0))
+    s.add("x_respeaker_mics", "base", (0, 0, -80))
     s.add("x_button", "base", (30, 0, -80), (30, 0, 0))
     s.add("x_dc_jack", "base", (30, 0, -80), (30, 0, 0))
     s.add("x_dc_jack_nut", "base", (-40, 0, 0))
@@ -107,12 +109,10 @@ def sequence():
     s.add("x_screws_head", "wrist", (0, 0, -60), bench=HEAD)
     s.add("head_rear", "roll", (-100, 0, 0), bench=HEAD)
     s.add("x_wire_led x_wire_camera", "roll", bench=HEAD)
-    s.step("Shade", "Two screws from the front, hidden behind the light.")
-    s.add("lampshade", "roll", (110, 0, 0), bench=HEAD)
-    s.add("x_screws_shade", "roll", (110, 0, 0), bench=HEAD)
-    s.step("Light and camera", "Tape the ring and screw the camera to the plate, connect both, then 3 screws. The centre disc screws on by hand and holds the diffuser.")
-    s.add("light_plate x_led_ring x_camera x_screws_camera", "roll", (110, 0, 0), bench=HEAD)
-    s.add("x_screws_light_plate", "roll", (70, 0, 0), bench=HEAD)
+    s.step("Shade", "Push it in, turned by 28°, then turn it clockwise until it clicks.")
+    s.add("lampshade", "roll", (110, 0, 0), bench=HEAD, twist=((0, 0, l.Z_HEAD), l.SHADE_TURN))
+    s.step("Light and camera", "Tape the ring to the plate, click the camera in behind it and connect both. The plate goes in turned by 16° and clicks clockwise, like the shade. The centre disc screws on by hand and holds the diffuser.")
+    s.add("light_plate x_led_ring x_camera", "roll", (110, 0, 0), bench=HEAD, twist=((0, 0, l.Z_HEAD), l.PLATE_TURN))
     s.add("shade_liner", "roll", (80, 0, 0), bench=HEAD)
     s.add("diffuser", "roll", (70, 0, 0), bench=HEAD)
     s.add("camera_cover", "roll", (60, 0, 0), bench=HEAD, screw=((0, 0, l.Z_HEAD), 9, 6.5))
@@ -134,10 +134,8 @@ def sequence():
     s.step("Ballast", "Slide the steel bars into the bottom plate until the tongue clicks.")
     s.add("bottom_plate", "base", bench=PLATE)
     s.add("x_ballast", "base", (150, 0, 0), bench=PLATE)
-    s.step("Speaker", "Facing down, held by its ring.")
+    s.step("Speaker", "Facing down, with the hole of a lug over the pin. Push it in until the 4 clips click.")
     s.add("x_speaker", "base", (0, 0, 70), bench=PLATE)
-    s.add("speaker_ring", "base", (0, 0, 80), bench=PLATE)
-    s.add("x_screws_speaker", "base", (0, 0, 80), bench=PLATE)
     s.step("Boards", "No screws: push each board down over its pins until the hooks click.")
     s.add("x_raspberry_pi_5", "base", (0, 0, 60), bench=PLATE)
     s.add("x_servo_adapter", "base", (0, 0, 60), bench=PLATE)
@@ -148,9 +146,8 @@ def sequence():
     s.add("x_plug_adapter x_plug_gpio", "base", (0, 0, 40), bench=PLATE)
     for w in ("12v", "5v", "harness", "led_supply", "usb", "audio", "yaw"):
         s.add(f"x_wire_{w}", "base", bench=PLATE)
-    s.step("Close the base", "Four screws, then the feet snap over them.")
+    s.step("Close the base", "No screws: press the bottom plate until its 8 clips click, then push the feet in. They lock the clips.")
     s.dock(PLATE, None, "base")
-    s.add("x_screws_bottom", "base", (0, 0, -60))
     s.add("feet", "base", (0, 0, -40))
     return s
 
@@ -160,8 +157,9 @@ MEANT = [("x_ballast", "bottom_plate"),       # pushes the tongue up
          ("x_plug_usb", "x_raspberry_pi_5"), ("x_plug_usb", "x_servo_adapter"), ("x_plug_usb", "x_respeaker_board"), ("x_plug_", "x_servo_"), ("x_plug_gpio", "x_raspberry_pi_5")]
 
 
+BAYONETS = [("lampshade", "head_rear"), ("light_plate", "lampshade")]      # their springy arm rubs while they turn: hold.py and check.py cover them
 # mm before the end where a board pushes the hooks aside: its thickness plus the head of the hook
-CLIPPED = {"x_raspberry_pi_5": 3.5, "x_servo_adapter": 3.5, "x_respeaker_board": 3.5, "x_buck_5v": 17, "feet": 2.5}
+CLIPPED = {"x_raspberry_pi_5": 3.5, "x_servo_adapter": 3.5, "x_respeaker_board": 3.5, "x_buck_5v": 17, "feet": 18, "x_speaker": 8}
 
 
 def soft(n):
@@ -201,11 +199,13 @@ def check(s):
             rot, pos = matrix @ rot, matrix @ (pos - point) + point
         return fcl.CollisionObject(mesh, fcl.Transform(rot, pos + offset))
 
-    def turned(mv, offset, end, along):
+    def turned(mv, offset, end, along, angle_left=None):
         """Rotation of a part that is screwed on, at this point of its path."""
         if "screw" not in mv:
             return None
         k = mv["screw"]
+        if "twist" in k:
+            return trimesh.transformations.rotation_matrix(math.radians(k["twist"] if angle_left is None else angle_left), -along)[:3, :3], np.array(k["point"])
         angle = math.radians(360 * min(np.linalg.norm(offset - end), k["length"]) / k["lead"])
         return trimesh.transformations.rotation_matrix(-angle, along)[:3, :3], np.array(k["point"])
     at, bad, moves = {}, 0, 0
@@ -225,11 +225,24 @@ def check(s):
                     for n in moving:
                         o = put(thin[n], n, offset, turned(mv, offset, points[-1], (b - a) / np.linalg.norm(b - a)))
                         for f, fo in fixed.items():
+                            if (n, f) == ("bottom_plate", "base_shell") and np.linalg.norm(offset - points[-1]) < 19:      # its clips bend
+                                continue
+                            if (n, f) == ("x_respeaker_mics", "base_shell") and np.linalg.norm(offset - points[-1]) < 16:
+                                continue
+                            if (n, f) in BAYONETS and np.linalg.norm(offset - points[-1]) < 2:      # the arm that locks it bends
+                                continue
                             if f == "bottom_plate" and np.linalg.norm(offset - points[-1]) < CLIPPED.get(n, 0):
                                 continue
                             if not meant(n, f) and fcl.collide(o, fo, fcl.CollisionRequest(), fcl.CollisionResult()):
                                 hits.setdefault((n, f), []).append(round(total - done - np.linalg.norm(b - a) * i / k))
                 done += np.linalg.norm(b - a)
+            if "twist" in mv.get("screw", {}):                             # turns back in place
+                for left in np.arange(mv["screw"]["twist"], -0.1, -2):
+                    for n in moving:
+                        o = put(thin[n], n, points[-1], turned(mv, points[-1], points[-1], (points[-1] - points[-2]) / np.linalg.norm(points[-1] - points[-2]), left))
+                        for f, fo in fixed.items():
+                            if (n, f) not in BAYONETS and not meant(n, f) and fcl.collide(o, fo, fcl.CollisionRequest(), fcl.CollisionResult()):
+                                hits.setdefault((n, f), []).append(0)
             moves += 1
             for (n, f), d in hits.items():
                 bad += 1
