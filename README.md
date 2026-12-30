@@ -107,10 +107,11 @@ To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.g
 No glue is needed, except 2 strips of double-sided tape under the LED ring and the level shifter. Keep these points in mind:
 
 - **Thread the sleeve first.** Pull the bare wires through the column and the arms before you fit the servos. Solder the plugs afterwards, because they do not fit through. [WIRING.md](WIRING.md) has the diagram, the lengths and the order.
+- **The bottom plate names each place** in raised letters: Raspberry Pi, reSpeaker, servos, speaker, 12 V, 5 V, LED driver.
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
 - **Keep the layers in the direction that the strength check assumes.** Stack them along Z for `base_shell` (upside down), `yaw_cradle`, `column`, `lower_arm`, `upper_arm` and `bottom_plate`, along Y for the hubs and `wrist_cap`, and along X for `neck`, `head_rear`, `lampshade` and `light_plate`. The axes are those of the STL files.
-- **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports under the 4 screw posts of `base_shell`, which start in mid-air when it is upside down, and in the bar tunnels of `bottom_plate`.
+- **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports under the 4 screw posts of `base_shell`, which start in mid-air when it is upside down, and in the bar tunnels of `bottom_plate`. Take these out from above, through the windows in the roof. The pockets of the feet need no support: pierce the thin skin that closes their screw holes.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
 - **Try an insert first.** Print `stl/test/insert_test.stl` and press a brass insert into it before you work on the base.
@@ -127,7 +128,7 @@ PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal
 |---:|---|---|---|---:|---:|
 | 01 | Test pieces: [vents](cad/stl/test/vent_corner.stl), [inserts](cad/stl/test/insert_test.stl) | PETG | 0.2 mm | 2 h 22 | 24 g |
 | 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl), [speaker ring](cad/stl/speaker_ring.stl) | PETG | 0.2 mm | 3 h 12 | 38 g |
-| 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 23 | 154 g |
+| 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 32 | 147 g |
 | 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 12 h 49 | 232 g |
 | 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 40 | 72 g |
 | 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 8 h 01 | 142 g |
@@ -262,6 +263,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.6.1   | 2026-12-30 | Explain the windows, the names and the foot pockets of the bottom plate, update its print time |
 | 3.6.0   | 2026-12-29 | Explain how the camera cover, the heel and the column cap hold, add the check of loose parts, update the print times |
 | 3.5.2   | 2026-12-29 | Link the parts to their STL files in the table of print times |
 | 3.5.1   | 2026-12-29 | Number the plates in the table of print times |

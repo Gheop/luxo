@@ -8,9 +8,9 @@ import math
 import sys
 from pathlib import Path
 
-from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
+from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, FontStyle, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
                        chamfer, extrude, fillet, import_brep, make_face, revolve,
-                       RectangleRounded, Solid)
+                       RectangleRounded, Solid, Text)
 
 HERE = Path(__file__).resolve().parent
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -221,18 +221,23 @@ def base_shell():
 BALLAST = [(-65.0, 65.0, 57.5), (-20.0, 65.0, -57.5)]     # steel bars: x from, x to, y centre; 40 mm wide, 8 mm thick (a common size in DIY shops)
 
 
-def bottom_plate():
-    """Carries everything that is not on the shell. The steel bars slide into two tunnels and a tongue clicks behind them."""
+def bottom_plate(bare=False):
+    """Carries everything that is not on the shell. The steel bars slide into two tunnels and a tongue clicks behind them.
+
+    bare: without the letters and the skins to pierce, which carry no load and make the mesh of stress.py too fine.
+    """
     z = Z_BOTTOM + 3
     f = prism(BASE - 0.4, R_BASE - 0.2, Z_BOTTOM, z)
     for x, y in FEET:
-        f -= cyl_z(1.7, 0, 20, x, y) + cyl_z(5.1, 0, Z_BOTTOM + 0.5, x, y) + cyl_z(5.4, Z_BOTTOM + 0.5, Z_FOOT_SCREW, x, y)     # the feet snap in here
+        f -= cyl_z(1.7, Z_FOOT_SCREW + (0 if bare else 0.3), 20, x, y) + cyl_z(5.1, 0, Z_BOTTOM + 0.5, x, y) + cyl_z(5.4, Z_BOTTOM + 0.5, Z_FOOT_SCREW, x, y)     # the feet snap in here. The skin left under the screw hole bridges the pocket without supports: pierce it
     for x0, x1, cy in BALLAST:
         f += block(x0 - 2.4, x1 + 5, cy - 22.4, cy + 22.4, z - 0.1, 19.7)
     for x0, x1, cy in BALLAST:
         f -= block(x0 - 0.3, 80, cy - 20.5, cy + 20.5, z, 17.7)
         f -= block(x1 - 20, x1 + 6, cy - 6, cy - 5, 16.5, 22) + block(x1 - 20, x1 + 6, cy + 5, cy + 6, 16.5, 22)      # tongue
         f += block(x1 + 0.4, x1 + 5, cy - 5, cy + 5, 15.9, 19.7) - Pos(x1 + 5, cy, 14.9) * Rot(0, 45, 0) * Box(3.2, 12, 3.2)
+    for x0, x1, cy in BALLAST:                                        # window in the roof: supports come out from above, no tool reaches the end of the tunnel
+        f -= block(x0 + 6, x1 - 26, cy - 14, cy + 14, 17, 22)
     for x, d in ((ADAPTER[0], -1), (ADAPTER[0], 1)):                  # the adapter hooks stand in notches of the tunnel walls
         f -= block(x - 6, x + 6, *sorted((-57.5 + d * 20.2, -57.5 + d * 23)), z, 22)
     for holes, seat, top, r in BOARDS:                                # posts, with a pin through each mounting hole
@@ -258,7 +263,26 @@ def bottom_plate():
     f += block(-70, -47.6, -11, 11, Z_BOTTOM + 2, 12) - block(-68.4, -49, -9.6, 9.6, z, 20)   # tray for the wire connectors
     for h in HOOKS:                                                    # last: the cuts above would saw them off
         f += hook(*h)
+    for name in () if bare else LABELS:
+        f += label(*name)
     return f
+
+
+
+# name of what goes there, centre, surface, height of the letters, angle
+Z_ROOF = 19.7
+LABELS = [
+    ("RASPBERRY PI 5", (-14, 39.6), Z_ROOF, 4.4, 0), ("RESPEAKER", (41.6, -40.2), Z_ROOF, 4.4, 0), ("SERVOS", (-10.8, -40.6), Z_ROOF, 3.8, 0),
+    ("5 V", (42.5, 5), Z_BOTTOM + 3, 5, 90), ("LED", (-76, 28.5), Z_BOTTOM + 3, 5, 0), ("SPEAKER", (-55, -15.3), Z_BOTTOM + 3, 4.4, 0),
+    ("12 V", (-59, 15.5), Z_BOTTOM + 3, 5, 0),
+]
+
+
+def label(name, at, z, height, angle):
+    """Raised letters, two layers of 0.3 mm. Bold: a stroke must be wider than the 0.4 mm nozzle."""
+    text = Text(name, height / 0.716, font="Arial", font_style=FontStyle.BOLD)          # 0.716: height of a capital for a font size of 1
+    c = text.bounding_box().center()
+    return extrude(Pos(*at, z - 0.1) * Rot(0, 0, angle) * Pos(-c.X, -c.Y, 0) * text, 0.7)
 
 
 PI = (-24.5, 57.6)

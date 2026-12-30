@@ -161,7 +161,7 @@ PARTS = {
         "lifted by the rim": [force(lambda p: (p[0] > 82) & (p[2] > ZH + 70), LIFT * Z)]}),
     "light_plate": (l.light_plate, X, LIGHT, 2.5, near(PLATE_SCREWS, 1.4, axis=0), {
         "10 N on the camera": [force(lambda p: (np.abs(p[0] - l.X_CAMERA) < 0.02), 10 * X)]}),
-    "bottom_plate": (l.bottom_plate, Z, LIGHT, 5.0, near(l.FEET, 1.8), {
+    "bottom_plate": (lambda: l.bottom_plate(bare=True), Z, LIGHT, 5.0, near(l.FEET, 1.8), {
         "dropped 5 g on the ballast": [force(lambda p: (np.abs(p[2] - l.Z_BOTTOM - 3) < 0.02) & (np.abs(np.abs(p[1]) - 57.5) < 20), -27 * Z)],
         "hook bent to clip a board": [("bend", hook_tip, np.array([0.0, l.HOOKS[0][1][1], 0.0]), SNAP)]}),
     "wrist_cap": (l.wrist_cap, Y, LIGHT, 2.5, lambda p: p[0] < LU - l.WRIST_END - 0.5, {
