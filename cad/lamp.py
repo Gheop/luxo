@@ -583,7 +583,11 @@ def hub(side=1):
     for x, z in bolt_circle(phase=45):
         m -= cyl_y(1.7, 0, 60, x, z) + cyl_y(3.1, (FACE_LEFT if side > 0 else FACE) + HUB_GRIP, 60, x, z)
     m -= cyl_y(3.2, 0, FACE + 1.2) + cap_seat(y1, 1)
-    return m if side > 0 else m.mirror(Plane.XZ)
+    m = m if side > 0 else m.mirror(Plane.XZ)
+    # The two sides differ by 0.2 mm only: name them on the end that rests on the horn, hidden once fitted.
+    end = side * ((FACE_LEFT if side > 0 else FACE) + 0.05)
+    name = Text("L" if side > 0 else "R", 4 / 0.716, font="Arial", font_style=FontStyle.BOLD, align=(Align.CENTER, Align.CENTER))
+    return m - Plane((6.6, end, 0), x_dir=(side, 0, 0), z_dir=(0, -side, 0)).location * extrude(name, 0.5, both=True)
 
 
 # --- Upper arm (frame: elbow, +X towards the wrist) ----------------------------------------
@@ -602,6 +606,7 @@ def upper_arm():
     # Below the wrist, the sides go on as a crescent around the round legs of the fork. Above, the legs need the room to swing.
     b = (b + block(X_END - 1, L_UPPER, -Y_BODY, Y_BODY, -R_BODY, 0)).clean()
     ends = (X_END, L_UPPER)
+    b = soften(b, [e for e in b.edges().filter_by(Axis.Z) if abs(e.center().X - L_UPPER) < 0.05 and abs(e.center().Y) > 20], (5, 4, 3))      # no blunt end under the wrist
     b = soften(b, [e for e in b.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and min(abs(e.center().X - x) for x in ends) > 0.05 and abs(e.center().Z) > 0.05])
     b -= block(X_END, L_UPPER + 1, -19.5, 19.5, -40, 1) + cyl_y(WRIST_END, -40, -19, L_UPPER) + cyl_y(WRIST_END, 19, 40, L_UPPER)
     b -= block(X_END - 0.6, X_END + 1, -40, -18.4, 13, 40) + block(X_END - 0.6, X_END + 1, 18.4, 40, 13, 40)   # the legs keep 5 degrees of margin past the limit
@@ -636,6 +641,10 @@ def wrist_cap():
     c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
     c -= cyl_y(10.3, -40, 40)                                         # the horns, fitted from the sides
     c -= block(-60, 0, -40, 17.4, -3.4, 3.4)                          # the ends of the shaft pass here
+    # Tongue across the channel of the wires, which stays open in the arm because the back of the servo slides through it
+    x, y0, y1 = -WRIST_END - 1.4, -20.5, -17.05
+    tongue = make_face(Polyline((-WRIST_END + 0.6, y1), (-WRIST_END - 0.1, y1), (x, y1 - 1.3), (x, y0), (-WRIST_END - 0.1, y0), (-WRIST_END - 0.1, -Y_NOSE), (-WRIST_END + 0.6, -Y_NOSE), close=True))
+    c += extrude(tongue, 9.3, both=True) - block(-30, 0, -30, -19.35, -10, 0.4) - block(-30, 0, -19.3, 0, -3.3, 3.3)   # for the sides of the arm and the end of the shaft
     for y, z in NOSE_PEGS:
         c += cyl_x(1.97, -WRIST_END - 8, -WRIST_END + 2, y, z)
     return Pos(L_UPPER, 0, 0) * c
@@ -654,9 +663,14 @@ def heel():
 # --- Neck and head (frame: wrist, +Z along the neck, +X forwards) ---------------------------
 def neck():
     w = Y_NECK
-    c = block(-12.5, 12.5, -w, w, 0, 28) + cyl_y(12.5, -w, w)
-    c -= block(-40, 40, -40, 40, 15, 40) - cyl_z(26.0, 14, 41)         # the turning shade passes just above the corners
-    c -= block(-20, 20, -FACE - 0.05, FACE_LEFT + 0.05, -20, 22)
+    # Legs and top follow one arch, so that a single round runs along its edge. The turning shade passes just above.
+    c = block(-12.5, 12.5, -w, w, 0, 28)
+    c = fillet([e for e in c.edges().filter_by(Axis.X) if e.center().Z > 1], 10)
+    c = (c + cyl_y(12.5, -w, w)).clean()
+    c = soften(c, [e for e in c.edges() if not (e.length > 50 and abs(e.center().Z) < 0.01)], (1.6, 1.2, 0.8))
+    inside = block(-20, 20, -FACE - 0.05, FACE_LEFT + 0.05, -20, 22)
+    c -= fillet([e for e in inside.edges().filter_by(Axis.X) if e.center().Z > 0], 3)
+    c = soften(c, [e for e in c.edges() if abs(abs(e.center().X) - 12.5) < 0.01 and e.center().Z > 1 and abs(e.center().Y) < FACE_LEFT + 0.1], (1.0, 0.7, 0.5))
     c += cyl_z(12, 22, Z_HEAD_HORN)
     for x, z in bolt_circle(phase=45):
         c -= cyl_y(1.7, -40, 40, x, z)
@@ -740,9 +754,9 @@ def head_rear():
     lip += slice_(42, 66) & revolved([(X_SEAM, 23.4), (12.2, 23.4), (4.5, 31.1), (4.5, 33), (X_SEAM, 33)])       # for the tooth of the arm
     n += lip & inner
     n -= slice_(50, 58.2) & revolved([(12, 24.4), (15, 24.4), (15, 27.7), (12, 27.7)])
-    n -= cyl_z(12.8, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
-    n -= block(0, 20, -12.8, 12.8, 20, z - 17)                        # the horn goes in from the front
-    return whole_skin(n, -35, X_SEAM - 0.1, cyl_z(13.5, 0, z) + block(-1, 20, -13.5, 13.5, 0, z))     # the neck comes in from below
+    n -= cyl_z(12.6, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
+    n -= block(0, 20, -12.8, 12.8, z - 26, z - 17)                    # the horn goes in from the front, above a round hole
+    return whole_skin(n, -35, X_SEAM - 0.1, cyl_z(12.8, 0, z))     # the neck comes in from below
 
 
 # The 32 LEDs are 10 mm apart: the diffuser needs almost as much distance to hide them.

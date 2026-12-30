@@ -211,7 +211,7 @@ PARTS = {
         "hook bent to clip a board": [("bend", hook_tip, np.array([0.0, l.HOOKS[0][1][1], 0.0]), SNAP)]}),
     "foot": (l.foot, X, SOLID, 1.0, lambda p: p[2] < 0.31, {
         "prong bent": [("bend", prong, -Y, 0.75)]}),
-    "wrist_cap": (l.wrist_cap, Y, LIGHT, 2.5, lambda p: p[0] < LU - l.WRIST_END - 0.5, {
+    "wrist_cap": (l.wrist_cap, Y, LIGHT, 2.5, lambda p: (p[0] < LU - l.WRIST_END - 0.5) & (np.abs(p[2]) > 12), {
         "bumped": [force(lambda p: p[0] > LU + 15, -KNOCK * Z)]}),
 }
 
