@@ -10,7 +10,9 @@ from pathlib import Path
 
 from build123d import (Align, Axis, Box, Compound, Cone, Cylinder, FontStyle, Location, Plane, Polyline, Pos, Rot, Sphere, Spline,
                        chamfer, extrude, fillet, import_brep, make_face, revolve,
-                       RectangleRounded, Solid, Text)
+                       Edge, Part, RectangleRounded, Solid, Text, Circle, sweep, Vector)
+
+from nanocct.BRepFilletAPI import BRepFilletAPI_MakeFillet
 
 HERE = Path(__file__).resolve().parent
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -130,19 +132,28 @@ def pads(*spans, play=PAD):
     return v
 
 
-def cap_seat(y, side):
+def cap_seat(y, side, r=None, t=None):
     """Recess and stud hole for a round cap that hides the 4 screws of a horn; y is the outer face."""
-    return cyl_y(R_CAP + 0.1, side * (y - T_CAP), side * (y + 1)) + cyl_y(2.55, side * (y - T_CAP - 2.8), side * (y + 1))
+    r, t = r or R_CAP, t or T_CAP
+    return cyl_y(r + 0.1, side * (y - t), side * (y + 1)) + cyl_y(2.55, side * (y - T_CAP - 2.8), side * (y + 1))
 
 
-def cap(y, side):
+def cap(y, side, r=None, t=None):
     """Pressed in by its split stud; the notch at the edge takes a fingernail or a small screwdriver."""
-    c = cyl_y(R_CAP, side * (y - T_CAP + 0.05), side * y) + cyl_y(2.6, side * (y - T_CAP - 2.5), side * (y - 0.5))
-    c -= block(-0.5, 0.5, *sorted((side * (y - 6), side * (y - T_CAP))), -4, 4)
-    return c - block(-2, 2, *sorted((side * (y - T_CAP - 0.1), side * (y - 0.6))), -R_CAP - 1, -R_CAP + 1)
+    r, t = r or R_CAP, t or T_CAP
+    c = cyl_y(r, side * (y - t + 0.05), side * y) + cyl_y(2.6, side * (y - T_CAP - 2.5), side * (y - 0.5))
+    c -= block(-0.5, 0.5, *sorted((side * (y - 6), side * (y - t))), -4, 4)
+    return c - block(-2, 2, *sorted((side * (y - t - 0.1), side * (y - 0.4))), -r - 1, -r + 1)
 
 
 R_CAP, T_CAP = 10.8, 1.4
+T_WIDE = 0.8                          # wide caps, over the whole flange of a hub: one circle to see instead of two
+
+
+def rims(part, axis, at, reach=4.5):
+    """Edges of the holes of the sleeve in a flat face, to round them: the sleeve seems to grow out of the lamp."""
+    face = part.faces().filter_by(axis).filter_by(lambda f: abs(f.center().dot(axis.direction) - at) < 0.02)
+    return [e for f in face for w in f.inner_wires() for e in w.edges() if abs(e.center().Y) < reach and w.bounding_box().size.Y < 2 * reach]
 
 
 def bearing_bores():
@@ -499,6 +510,7 @@ def column():
     c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK)                         # full disc: the horn screws pull on 5 mm of plastic, not on its rim
     c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket() + bearing_bores())
     c += Pos(0, 0, ze) * Rot(0, 90, 0) * pads((-10, 3), (23, S_REAR))
+    c -= Pos(0, 0, ze) * Rot(0, 90, 0) * lid_seat()
     c -= block(-7, 7, WIRE_FLOOR, 7, Z_DECK, ze - S_REAR) + block(-15, 0, -5, 5, Z_DECK, ze - S_REAR)   # its wires pass under the servo
     for x, y in bolt_circle():
         c -= cyl_z(1.7, 40, 70, x, y) + cyl_z(3.1, Z_DECK - 3.4, 70, x, y)
@@ -507,9 +519,8 @@ def column():
     (x0, z0), (x1, z1) = CABLE_EXIT
     c -= cyl_z(4.3, 40, z0, x0) + Pos(x0, 0, z0) * Sphere(4.3) + Pos(x0, 0, Z_THRUST + 0.5) * Cone(5.4, 4.3, 1.1, align=BOTTOM)
     c -= Plane((x0, 0, z0), z_dir=(x1 - x0, 0, z1 - z0)).location * Cylinder(R_PASSAGE, 40, align=BOTTOM)
-    mouth = [e for e in c.edges() if abs(e.center().X + R_BODY) < 0.01 and abs(e.center().Y) < 1 and e.center().Z < 80
-             and abs(e.bounding_box().min.X + R_BODY) < 0.01]
-    return soften(c, mouth, (1.2, 0.8, 0.5))
+    mouth = [e for e in c.edges() if e.geom_type.name == "ELLIPSE" and abs(e.center().X + R_BODY) < 0.01 and abs(e.center().Y) < 1 and e.center().Z < 80]
+    return soften(c, mouth, (2.0, 1.5, 1.0))
 
 
 Z_TUNNEL = 11.4
@@ -557,22 +568,26 @@ def lower_arm():
     b += Pos((x0 + x1) / 2, 0, 0) * Rot(90, 0, 0) * Pos(0, 0, -Y_CHEEK - 0.5) * extrude(RectangleRounded(x1 - x0, 35, 14), 2 * Y_CHEEK + 1)
     m = (x0 + x1) / 2
     b -= block(m - 12, m + 12, -40, 40, -5, 5) + cyl_y(5, -40, 40, m - 12) + cyl_y(5, -40, 40, m + 12)   # oval, open right through
-    b -= cyl_x(4.2, x0 - 5, x1 + 5, 0, Z_TUNNEL)                      # the sleeve runs behind the oval, out of sight
-    for a, c in (((32, Z_TUNNEL), (24, 20)), ((80, Z_TUNNEL), (93, 20))):   # mouths cut along the sleeve
-        b -= Plane((a[0], 0, a[1]), z_dir=(c[0] - a[0], 0, c[1] - a[1])).location * Cylinder(4.2, 25, align=BOTTOM) + Pos(a[0], 0, a[1]) * Sphere(4.2)
+    b -= cyl_x(4.2, 38, 74, 0, Z_TUNNEL)                              # the sleeve runs behind the oval, out of sight
+    for (xa, xc), way in (((32, 24), -1), ((80, 93), 1)):             # and comes out in one bend: no corner inside, a clean edge outside
+        d = Vector(xc - xa, 0, 20 - Z_TUNNEL).normalized()
+        corner = Vector(xa, 0, Z_TUNNEL)
+        bend = Spline(Vector(xa - 6 * way, 0, Z_TUNNEL), corner + d * 6, corner + d * 25, tangents=[(way, 0, 0), d])
+        b -= sweep(Plane(bend @ 0, z_dir=bend % 0) * Circle(4.2), path=bend)
     for x in (0, L_LOWER):
         for s in (-1, 1):
             b -= cyl_y(R_FLANGE + 0.12, s * (y1 - T_FLANGE), s * (y1 + 1), x)
             b -= cyl_y(RI + 0.15, s * (Y_CHEEK - 1), s * (y1 + 1), x)
             p = extrude(RectangleRounded(SQUARE + 0.2, SQUARE + 0.2, 4), H_SQUARE + 0.1)
             b -= Pos(x, s * (y1 - T_FLANGE), 0) * Rot(90 * s, 0, 0) * p
-    return b
+    mouths = [e for e in b.edges() if abs(e.center().Y) < 0.1 and 26 < e.length < 29 and e.center().Z > 9 and min(abs(e.center().X - x) for x in (33.9, 85.3)) < 0.5]
+    return soften(b, mouths, (0.7, 0.5))
 
 
 def hub(side=1):
     """Fits from outside: flush flange, square section that carries the torque, shaft through the bearing to the horn."""
     y1 = Y_CHEEK + T_CHEEK
-    m = cyl_y(R_FLANGE, y1 - T_FLANGE, y1)
+    m = cyl_y(R_FLANGE, y1 - T_FLANGE, y1 - T_WIDE)
     m += Pos(0, y1 - T_FLANGE + 0.01, 0) * Rot(90, 0, 0) * extrude(RectangleRounded(SQUARE, SQUARE, 4), H_SQUARE)
     # Ribs to crush, two on each side of the square: 0.1 mm of play here would be 2 mm at the end of the arm
     for k in (-6, 6):
@@ -582,7 +597,7 @@ def hub(side=1):
     m += cyl_y(RI - 0.06, (FACE_LEFT if side > 0 else FACE) + 0.05, y1 - 2)
     for x, z in bolt_circle(phase=45):
         m -= cyl_y(1.7, 0, 60, x, z) + cyl_y(3.1, (FACE_LEFT if side > 0 else FACE) + HUB_GRIP, 60, x, z)
-    m -= cyl_y(3.2, 0, FACE + 1.2) + cap_seat(y1, 1)
+    m -= cyl_y(3.2, 0, FACE + 1.2) + cap_seat(y1, 1, R_FLANGE + 1, T_WIDE)
     m = m if side > 0 else m.mirror(Plane.XZ)
     # The two sides differ by 0.2 mm only: name them on the end that rests on the horn, hidden once fitted.
     end = side * ((FACE_LEFT if side > 0 else FACE) + 0.05)
@@ -593,11 +608,32 @@ def hub(side=1):
 # --- Upper arm (frame: elbow, +X towards the wrist) ----------------------------------------
 WRIST_END = 13.3                     # the arm stops this far from the wrist axis, just behind the legs of the fork (radius 12.5)
 X_END = L_UPPER - WRIST_END
-R_NOSE, Y_NOSE = 20.3, 18.1           # the fork leaves 22 mm above the axis and 18.5 mm on each side
+R_NOSE, Y_NOSE = 20.5, 18.1           # the fork leaves 22 mm above the axis and 18.5 mm on each side
 NOSE_PEGS = [(y, z) for y in (-11, 11) for z in (-16.6, 16.6)]
 
 
 X_DISC, R_DISC = L_UPPER - 30.9, 13.5     # round caps over the screws of the wrist servo, as wide as the hubs
+
+
+def lean_back(x):
+    """What to cut above the axis so that the end of the arm leans back, by 1.2 mm at the top."""
+    return extrude(Plane.XZ * make_face(Polyline((x, 0), (x - 1.23, R_BODY), (x - 1.23, 40), (x + 30, 40), (x + 30, 0), close=True)), 40, both=True)
+
+
+def fade(part, edges, radius):
+    """Round edges with a radius that depends on the place: next to nothing where two parts meet, so that no notch shows."""
+    f = BRepFilletAPI_MakeFillet(part.wrapped)
+    for e in edges:
+        if not f.Contour(e.wrapped):
+            f.Add(e.wrapped)
+    for i in range(1, f.NbContours() + 1):
+        for k in range(1, f.NbEdges(i) + 1):
+            f.SetRadius(1.0, i, k)
+        for k in range(1, f.NbEdges(i) + 1):
+            for v in Edge(f.Edge(i, k)).vertices():
+                f.SetRadius(radius(v.center()), i, v.wrapped)
+    f.Build()
+    return Part(f.Shape())
 
 
 def upper_arm():
@@ -609,11 +645,15 @@ def upper_arm():
     b = soften(b, [e for e in b.edges().filter_by(Axis.Z) if abs(e.center().X - L_UPPER) < 0.05 and abs(e.center().Y) > 20], (5, 4, 3))      # no blunt end under the wrist
     b = soften(b, [e for e in b.edges() if abs(abs(e.center().Y) - Y_BODY) < 0.01 and min(abs(e.center().X - x) for x in ends) > 0.05 and abs(e.center().Z) > 0.05])
     b -= block(X_END, L_UPPER + 1, -19.5, 19.5, -40, 1) + cyl_y(WRIST_END, -40, -19, L_UPPER) + cyl_y(WRIST_END, 19, 40, L_UPPER)
-    b -= block(X_END - 0.6, X_END + 1, -40, -18.4, 13, 40) + block(X_END - 0.6, X_END + 1, 18.4, 40, 13, 40)   # the legs keep 5 degrees of margin past the limit
+    # The legs keep 5 degrees of margin past the limit: the end of each side leans back a little, without a step
+    b -= lean_back(X_END)
+    around = [e for e in b.edges() if e.center().X > X_END - 1.3 and abs(abs(e.center().Y) - Y_BODY) < 0.6 and e.center().Z > -13.4 and e.center().Z < 19 and abs(e.center().X - L_UPPER) > 0.1]
+    b = fade(b, around, lambda p: 1.5 if p.Z < R_BODY - 0.5 else 0.1)    # nothing along the top, where the wrist cap touches
     b -= servo_pocket() + bearing_bores()
     b += pads((-10, 3), (23, S_REAR))
+    b -= lid_seat()
     b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (wrist_pocket() + servo_screws())
-    b += Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * pads((WRIST_END + 0.6, 22), (26.5, S_REAR), play=0.15)   # looser: the 4 screws must take the torque first
+    b += Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * pads((WRIST_END + 1.0, 22), (26.5, S_REAR), play=0.15)   # looser: the 4 screws must take the torque first
     for s in (-1, 1):
         b -= cyl_y(R_DISC + 0.1, s * (Y_BODY - T_CAP), s * (Y_BODY + 1), X_DISC)
     for y, z in NOSE_PEGS:
@@ -622,12 +662,12 @@ def upper_arm():
     b -= block(38, 60, -3.6, 3.6, 8, 13)                              # and enter the sleeve above
     # The sleeve runs under the top skin, resting on the servos: thread it before fitting them.
     (xa, za), (xb, zb), (xc, zc), (xd, zd) = UPPER_SLEEVE
-    b -= block(xb, xc, -3.6, 3.6, 12, Z_SLEEVE + 3.4)
+    b -= block(xb + 1.5, xc - 1.5, -3.6, 3.6, 12, Z_SLEEVE + 3.4)
     for x0, z0, x1, z1 in ((xb, zb, xa, za), (xc, zc, xd, zd)):       # slanted entry and exit
         d = math.dist((x0, z0), (x1, z1))
         b -= Plane((x0, 0, z0), z_dir=(x1 - x0, 0, z1 - z0)).location * Cylinder(3.6, d + 6, align=BOTTOM)
         b -= Pos(x0, 0, z0) * Sphere(3.6)
-    return b
+    return soften(b, rims(b, Axis.Z, R_BODY), (1.2, 0.9))      # the slot inside starts 1.4 mm below
 
 
 def wrist_cap():
@@ -635,29 +675,52 @@ def wrist_cap():
 
     Slides over the servo from the front and holds with 4 pegs pressed into the arm. Carries no load.
     """
-    c = cyl_y(R_NOSE, -Y_NOSE, Y_NOSE) + block(-WRIST_END + 0.1, 0, -Y_NOSE, Y_NOSE, -R_NOSE, R_NOSE)
-    c &= block(-WRIST_END + 0.1, 40, -40, 40, -40, 40)
-    c = soften(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_NOSE) < 0.01 and e.center().X > -WRIST_END + 0.2 and abs(e.center().Z) + e.center().X > 10], (1.2, 0.8, 0.5))
+    x0 = -WRIST_END + 0.1
+    c = cyl_y(R_NOSE, -Y_NOSE, Y_NOSE) + block(x0 - 3, 0, -Y_NOSE, Y_NOSE, -R_NOSE, R_NOSE)
+    # Under the axis, it fills the arm from side to side, just outside the turning legs of the fork, then narrows in a curve
+    w, x1 = 19.4, -8.5
+    side = Spline((x1, w), (0, Y_NOSE), tangents=[(1, 0), (1, 0)])
+    half = make_face(Polyline((0, Y_NOSE), (0, 0), (x0 - 3, 0), (x0 - 3, w), (x1, w)) + side)
+    fill = extrude(half, R_NOSE, dir=(0, 0, -1)) + extrude(half.mirror(Plane.XZ), R_NOSE, dir=(0, 0, -1))
+    c += fill - (cyl_y(WRIST_END, -40, -Y_NOSE) + cyl_y(WRIST_END, Y_NOSE, 40))
+    back = make_face(Polyline((x0 - 30, -40), (x0, -40), (x0, 0), (x0 - 1.23, R_BODY), (x0 - 1.23, 40), (x0 - 30, 40), close=True))       # leans like the end of the arm
+    c = (c - extrude(Plane.XZ * back, 40, both=True)).clean()
+    c = fade(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_NOSE) < 0.01 and e.center().X > 5],
+             lambda p: 0.12 + 1.08 * min(1, max(0, 1 - p.X / (x0 if p.Z > 0 else x1))))
     c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
     c -= cyl_y(10.3, -40, 40)                                         # the horns, fitted from the sides
     c -= block(-60, 0, -40, 17.4, -3.4, 3.4)                          # the ends of the shaft pass here
     # Tongue across the channel of the wires, which stays open in the arm because the back of the servo slides through it
     x, y0, y1 = -WRIST_END - 1.4, -20.5, -17.05
     tongue = make_face(Polyline((-WRIST_END + 0.6, y1), (-WRIST_END - 0.1, y1), (x, y1 - 1.3), (x, y0), (-WRIST_END - 0.1, y0), (-WRIST_END - 0.1, -Y_NOSE), (-WRIST_END + 0.6, -Y_NOSE), close=True))
-    c += extrude(tongue, 9.3, both=True) - block(-30, 0, -30, -19.35, -10, 0.4) - block(-30, 0, -19.3, 0, -3.3, 3.3)   # for the sides of the arm and the end of the shaft
+    flush = Pos(-L_UPPER, 0, 0) * lean_back(X_END) & block(-30, 30, -40, -Y_NOSE, 0, 40)                       # level with the end of the arm
+    c += extrude(tongue, 9.45, both=True) - flush - block(-30, 0, -30, -19.35, -10, 0.4) - block(-30, 0, -19.3, 0, -3.3, 3.3)   # for the sides of the arm and the end of the shaft
     for y, z in NOSE_PEGS:
         c += cyl_x(1.97, -WRIST_END - 8, -WRIST_END + 2, y, z)
     return Pos(L_UPPER, 0, 0) * c
 
 
+T_LID = 1.6
+
+
+def lid(play=0.12):
+    """Outline of the heel seen from outside: one rounded rectangle, wide enough to cover the stepped opening of the servo."""
+    return Rot(0, -90, 0) * extrude(RectangleRounded(26.6 + 2 * play, 40.2 + 2 * play, 4 + play), 40)
+
+
+def lid_seat():
+    return (cyl_y(R_BODY + 1, -30, 30) - cyl_y(R_BODY - T_LID, -30, 30)) & lid()
+
+
 def heel():
     """Closes the opening of the elbow or shoulder servo. Held by 4 ribs to crush, carries no load. The notch lets a small screwdriver take it out."""
-    t = cyl_y(R_BODY, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -15.4, 15.4, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
+    t = (cyl_y(R_BODY, -30, 30) - cyl_y(R_BODY - T_LID + 0.1, -30, 30)) & lid(0.0)
+    t += cyl_y(R_BODY - 1, -19.2, 19.2) & (block(-40, -S_FRONT - 0.6, -15.4, 15.4, -12.45, 12.45) + block(-40, -S_FRONT - 0.6, -19.2, 19.2, -9.6, 9.6))
     t -= bearing_bores() + cyl_y(RE + 0.3, 17.5, 30) + cyl_y(RE + 0.3, -30, -17.5) + block(-16, 0, -13, 13, -9, 9)
     for y in (-10, 10):
         for z in (-1, 1):
             t += Pos(0, y, z * 12.28) * (cyl_x(0.5, -15.8, -12) + Pos(-12, 0, 0) * Rot(0, 90, 0) * Cone(0.5, 0.15, 1.2, align=BOTTOM))
-    return t - block(-18, -15.2, -3, 3, -13, -11.6)
+    return t - cyl_x(2.2, -R_BODY - 1, -R_BODY + 9, 0, -14.2)          # half-moon in its edge, for a small screwdriver
 
 
 # --- Neck and head (frame: wrist, +Z along the neck, +X forwards) ---------------------------
@@ -755,6 +818,7 @@ def head_rear():
     n += lip & inner
     n -= slice_(50, 58.2) & revolved([(12, 24.4), (15, 24.4), (15, 27.7), (12, 27.7)])
     n -= cyl_z(12.6, 20, z - 15) + cyl_x(3.8, -60, -40, 0, z - 11)     # neck, then sleeve entry
+    n = soften(n, [e for e in n.edges() if abs(e.center().X - PROFILE[0][0]) < 0.02 and 20 < e.length < 30], (1.8, 1.4, 1.0))
     n -= block(0, 20, -12.8, 12.8, z - 26, z - 17)                    # the horn goes in from the front, above a round hole
     return whole_skin(n, -35, X_SEAM - 0.1, cyl_z(12.8, 0, z))     # the neck comes in from below
 
@@ -970,7 +1034,7 @@ def parts():
         "shade_liner": ("roll", "shell", shade_liner()),
         "diffuser": ("roll", "diffuser", diffuser()),
         "camera_cover": ("roll", "shell", camera_cover()),
-        **{f"caps_shoulder_{n}": ("shoulder", "accent", Compound(children=[Pos(x, 0, 0) * cap(Y_CHEEK + T_CHEEK, v) for x in (0, L_LOWER)])) for n, v in SIDES},
+        **{f"caps_shoulder_{n}": ("shoulder", "accent", Compound(children=[Pos(x, 0, 0) * cap(Y_CHEEK + T_CHEEK, v, R_FLANGE, T_WIDE) for x in (0, L_LOWER)])) for n, v in SIDES},
         **{f"caps_neck_{n}": ("wrist", "shell", cap(Y_NECK, v)) for n, v in SIDES},
         **{f"caps_upper_arm_{n}": ("elbow", "shell", fittings.disc_cap(f"_{n}")) for n, _ in SIDES},
         # purchased
