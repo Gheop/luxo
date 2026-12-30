@@ -593,6 +593,9 @@ R_NOSE, Y_NOSE = 20.3, 18.1           # the fork leaves 22 mm above the axis and
 NOSE_PEGS = [(y, z) for y in (-11, 11) for z in (-16.6, 16.6)]
 
 
+X_DISC, R_DISC = L_UPPER - 30.9, 13.5     # round caps over the screws of the wrist servo, as wide as the hubs
+
+
 def upper_arm():
     """One piece. The elbow servo goes in from the rear (closed by the heel), the wrist servo from the front."""
     b = block(0, X_END, -Y_BODY, Y_BODY, -R_BODY, R_BODY) + cyl_y(R_BODY, -Y_BODY, Y_BODY)
@@ -606,6 +609,8 @@ def upper_arm():
     b += pads((-10, 3), (23, S_REAR))
     b -= Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * (wrist_pocket() + servo_screws())
     b += Pos(L_UPPER, 0, 0) * Rot(0, 180, 0) * pads((WRIST_END + 0.6, 22), (26.5, S_REAR), play=0.15)   # looser: the 4 screws must take the torque first
+    for s in (-1, 1):
+        b -= cyl_y(R_DISC + 0.1, s * (Y_BODY - T_CAP), s * (Y_BODY + 1), X_DISC)
     for y, z in NOSE_PEGS:
         b -= cyl_x(2.05, X_END - 9, X_END + 1, y, z)
     b -= block(34, 66, -9, 9, -9, 9) + block(34, L_UPPER - 34, WIRE_FLOOR, 9, -7, 7)   # wires join between the servos
@@ -953,7 +958,7 @@ def parts():
         "camera_cover": ("roll", "shell", camera_cover()),
         **{f"caps_shoulder_{n}": ("shoulder", "accent", Compound(children=[Pos(x, 0, 0) * cap(Y_CHEEK + T_CHEEK, v) for x in (0, L_LOWER)])) for n, v in SIDES},
         **{f"caps_neck_{n}": ("wrist", "shell", cap(Y_NECK, v)) for n, v in SIDES},
-        **{f"caps_upper_arm_{n}": ("elbow", "shell", fittings.pin_caps(f"_{n}")) for n, _ in SIDES},
+        **{f"caps_upper_arm_{n}": ("elbow", "shell", fittings.disc_cap(f"_{n}")) for n, _ in SIDES},
         # purchased
         "x_servo_yaw": ("base", "servo", Pos(0, 0, Z_THRUST - FACE_LEFT) * Rot(90, 0, 0) * sv),
         "x_servo_shoulder": ("yaw", "servo", Pos(0, 0, SHOULDER[1]) * Rot(0, 90, 0) * sv),

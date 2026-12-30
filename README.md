@@ -138,13 +138,13 @@ PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal
 | 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 12 h 49 | 232 g |
 | 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 5 h 40 | 72 g |
 | 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 8 h 01 | 142 g |
-| 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 5 h 22 | 89 g |
-| 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 18 | 70 g |
+| 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 5 h 31 | 89 g |
+| 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 26 | 72 g |
 | 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 6 h 56 | 105 g |
 | 10 | [Lampshade](cad/stl/lampshade.stl) | PETG | 0.2 mm | 7 h 45 | 133 g |
 | 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 4 h 19 | 64 g |
 | 12 | [Diffuser](cad/stl/diffuser.stl) | PLA, white | 0.15 mm | 2 h 29 | 23 g |
-| | **Total** | | | **72 h 36** | **1146 g** |
+| | **Total** | | | **72 h 53** | **1148 g** |
 
 The diffuser is in white PLA for now, to test the light.
 
@@ -219,7 +219,7 @@ To run one load only, add its name: `stress.py lampshade:bumped`.
 | `yaw_cradle` | 7.1 |
 | `hub_shoulder`, `hub_elbow` | 8.3 |
 | `neck` | 8.5 |
-| `upper_arm` | 8.8 |
+| `upper_arm` | 8.6 |
 | `light_plate` | 9.4 |
 | `column` | 9.7 |
 | `head_rear` | 9.9 |
@@ -272,6 +272,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.7.1   | 2026-12-30 | Update the print times and the safety factor of the upper arm for its new round caps |
 | 3.7.0   | 2026-12-30 | Explain the clips of the base and the parts of the head that turn to lock, add their test pieces, update the safety factors |
 | 3.6.1   | 2026-12-30 | Explain the windows, the names and the foot pockets of the bottom plate, update its print time |
 | 3.6.0   | 2026-12-29 | Explain how the camera cover, the heel and the column cap hold, add the check of loose parts, update the print times |

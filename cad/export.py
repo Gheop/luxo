@@ -59,7 +59,7 @@ if __name__ == "__main__":
         for name, shape in lamp.bayonet_test().items():               # the lock between the shade and the rear shell
             export_stl(shape, STL / "test" / f"{name}.stl", tolerance=0.02, angular_tolerance=0.1)
     for n in chosen:                                                  # a floating piece would print as a loose crumb
-        pieces = {"feet": 4}.get(n, 2 if n.startswith(("caps_shoulder", "caps_upper_arm")) else 1)
+        pieces = {"feet": 4}.get(n, 2 if n.startswith("caps_shoulder") else 1)
         if not n.startswith("x_") and len(parts[n][2].solids()) != pieces:
             sys.exit(f"{n}: {len(parts[n][2].solids())} separate pieces instead of {pieces}")
     for n in chosen:

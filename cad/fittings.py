@@ -143,11 +143,14 @@ def screws():
             for n, (frame, size, length, _, _, _, at) in joints().items() for side, group in sides(at).items()}
 
 
-def pin_caps(side):
-    """Pins that close the 4 screw holes of the upper arm; the centre hole takes an M2 screw to pull them out."""
-    pins = []
-    for p, d in sides(joints()["wrist_servo"][6])[side]:
-        c = rod(p, -d, 2.2, l.Y_BODY - l.M2_SEAT - 2.4, l.Y_BODY - l.M2_SEAT)
-        c = c.chamfer(0.4, None, c.edges().group_by(Axis.Y)[0 if d.Y < 0 else -1])
-        pins.append(c - rod(p, -d, 0.8, l.Y_BODY - l.M2_SEAT - 2.5, l.Y_BODY - l.M2_SEAT - 0.6))
-    return Compound(children=pins)
+def disc_cap(side):
+    """Round cap, flush with the upper arm, over the 2 screws of one side. Ribs around its edge hold it."""
+    v = 1 if side == "_left" else -1
+    y0, y1 = l.Y_BODY - l.T_CAP + 0.05, l.Y_BODY
+    c = l.cyl_y(l.R_DISC, v * y0, v * y1, l.X_DISC)
+    for p, d in sides(joints()["wrist_servo"][6])[side]:              # two short pegs: they only turn it the right way
+        c += rod(p, -d, 2.05, l.Y_BODY - l.M2_SEAT - 2.4, l.Y_BODY - l.M2_SEAT - 0.5)
+    for k in range(6):                                                # ribs to crush, out of sight under the edge
+        a = math.radians(30 + 60 * k)
+        c += l.cyl_y(0.5, v * y0, v * (y1 - 0.5), l.X_DISC + (l.R_DISC - 0.27) * math.cos(a), (l.R_DISC - 0.27) * math.sin(a))
+    return c - l.block(l.X_DISC - 2, l.X_DISC + 2, *sorted((v * (y0 - 0.1), v * (y1 - 0.6))), -l.R_DISC - 1, -l.R_DISC + 1)      # for a small screwdriver
