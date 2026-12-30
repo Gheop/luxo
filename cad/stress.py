@@ -231,7 +231,15 @@ def tetrahedra(file, size):
     gmsh.model.occ.synchronize()
     for k, v in {"MeshSizeMax": size, "MeshSizeMin": size / 4, "MeshSizeFromCurvature": 9, "Algorithm3D": 10}.items():
         gmsh.option.setNumber(f"Mesh.{k}", v)
-    gmsh.model.mesh.generate(3)
+    for finer in (1, 0.8, 0.65):                                      # a mesh sometimes fails on a thin edge: try again with smaller elements
+        gmsh.option.setNumber("Mesh.MeshSizeMax", size * finer)
+        try:
+            gmsh.model.mesh.generate(3)
+            break
+        except Exception:  # noqa: BLE001
+            gmsh.model.mesh.clear()
+    else:
+        sys.exit(f"no mesh for {file.name}")
     gmsh.model.mesh.optimize("Netgen")
     tag, xyz, _ = gmsh.model.mesh.getNodes()
     index = np.zeros(int(tag.max()) + 1, int)
