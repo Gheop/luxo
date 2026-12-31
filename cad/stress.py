@@ -201,7 +201,7 @@ PARTS = {
         "lifted by the rim": [force(lambda p: (p[0] > 82) & (p[2] > ZH + 70), LIFT * Z)]}),
     "light_plate": (lambda: l.light_plate(bare=True), X, LIGHT, 2.5, PLATE_TEETH, {
         "arm lifted": [("bend", PLATE_ARM, X, 1.35)],
-        "camera finger bent": [("bend", lambda p: (p[0] < 56) & (p[2] - ZH > 2) & (p[2] - ZH < 8.1) & (p[1] > 18), Y, 0.85)],
+        "camera finger bent": [("bend", lambda p: (p[0] < l.X_CAMERA - 3.1) & (p[2] - ZH > 2) & (p[2] - ZH < 8.1) & (p[1] > 18), Y, 0.85)],
         "10 N on the camera": [force(lambda p: (np.abs(p[0] - l.X_CAMERA) < 0.02), 10 * X)]}),
     "bottom_plate": (lambda: l.bottom_plate(bare=True), Z, LIGHT, 5.0, lambda p: near(l.FEET, 8)(p) & (p[2] < l.Z_BOTTOM + 0.01), {
         "corner clip bent": [("bend", *clip_tip(l.corners()[3], 6), l.CLIP_BITE)],

@@ -828,7 +828,8 @@ def head_rear():
 X_DIFF, R_DIFF = 74.4, (41.0, 59.6)
 R_RING = (44.5, 52.0)               # LED ring
 H_DIFF, T_DIFF = 7.5, 1.6         # dome height, ring thickness
-X_CAMERA = 59.1                  # front face of the camera board
+X_LENS = X_DIFF + 1.2             # tip of the lens, almost flush with the centre disc
+X_CAMERA = X_LENS - 22            # front face of the camera board: the lens of the B0200 stands 22 mm above it, measured
 
 
 def lampshade(bare=False):
@@ -889,17 +890,18 @@ def light_plate(bare=False):
 
     `bare`: a plain tube instead of the thread, whose sharp crests make the strength test fail.
     """
-    p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -7.6, 7.6, Z_HEAD - 7.6, Z_HEAD + 7.6)
+    p = cyl_x(58.6, 60.05, 62.4, 0, Z_HEAD) - block(0, 90, -8.4, 8.4, Z_HEAD - 8.4, Z_HEAD + 8.4)            # the lens and its lock ring pass
     p += cyl_x(R_RING[1] + 1.8, 62.3, 64.4, 0, Z_HEAD) - cyl_x(R_RING[1] + 0.3, 0, 90, 0, Z_HEAD)       # centres the ring by its rim
     p += (cyl_x(R_THREAD[0], 62.3, 70.5, 0, Z_HEAD) if bare else thread(62.3, 70.5)) - cyl_x(R_THREAD[0] - 1.8, 0, 90, 0, Z_HEAD)        # the camera cover screws on here
     for y in (-14, 14):                                               # 28 × 28 camera holes
         for z in (-14, 14):
             p += cyl_x(2.6, X_CAMERA, 60.1, y, Z_HEAD + z) + cyl_x(0.9, X_CAMERA - 1.4, X_CAMERA + 0.1, y, Z_HEAD + z)
+    x = X_CAMERA
     for q in range(4):                                                # 4 fingers around the camera; they bend sideways, along the layers
         turn = Pos(0, 0, Z_HEAD) * Rot(90 * q, 0, 0)
-        f = extrude(make_face(Polyline((62.4, 19.25), (57.85, 19.25), (57.0, 18.4), (56.6, 18.4), (54.4, 19.9), (54.4, 21.05), (62.4, 21.05), close=True)), 5)
+        f = extrude(make_face(Polyline((62.4, 19.25), (x - 1.25, 19.25), (x - 2.1, 18.4), (x - 2.5, 18.4), (x - 4.7, 19.9), (x - 4.7, 21.05), (62.4, 21.05), close=True)), 5)
         p -= turn * block(50, 63, 18.25, 22.05, -11, 9)
-        p += turn * (block(57.6, 62.4, 19.25, 21.05, -12, 8) + Pos(0, 0, 3) * f)
+        p += turn * (block(x - 1.5, 62.4, 19.25, 21.05, -12, 8) + Pos(0, 0, 3) * f)
     for t in PLATE_TEETH:
         p += slice_(t - PLATE_HALF, t + PLATE_HALF) & revolved([(60.1, 50.2), (55.6, 50.2), (55.6, 54.7), (56.3, 54.7), (58.4, 52.6), (60.1, 52.6)])
     p -= slice_(30, 66) & revolved([(59, 54.1), (70, 54.1), (70, 54.9), (59, 54.9)])                            # an arm along the edge
@@ -963,7 +965,10 @@ def camera():
     x = X_CAMERA
     c = block(x - 1.6, x, -19, 19, Z_HEAD - 19, Z_HEAD + 19)
     c -= Compound(children=[cyl_x(1.1, x - 2, x + 1, y, Z_HEAD + z) for y in (-14, 14) for z in (-14, 14)])
-    return c + block(x, x + 4.5, -7, 7, Z_HEAD - 7, Z_HEAD + 7) + cyl_x(7.2, x + 4.5, X_DIFF + 1.2, 0, Z_HEAD)
+    c += block(x, x + 4, -11, 11, Z_HEAD - 7.55, Z_HEAD + 7.55) + block(x, x + 13, -6.9, 6.9, Z_HEAD - 6.9, Z_HEAD + 6.9)    # lens holder and its ears
+    c += block(x - 8.6, x - 1.6, -6, 10.5, Z_HEAD - 15, Z_HEAD + 0.5)                                                       # heatsink, 7 mm high
+    c += block(x - 9.6, x - 1.6, 2.5, 11.5, Z_HEAD + 12, Z_HEAD + 20.5)                                                     # plug on the top edge, 8 mm with its bent wires
+    return c + cyl_x(7.75, x + 13, x + 15.5, 0, Z_HEAD) + cyl_x(7, x + 13, X_LENS, 0, Z_HEAD)                                # lock ring, lens
 
 
 def speaker():
