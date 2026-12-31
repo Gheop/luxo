@@ -509,6 +509,7 @@ def column():
     c += cyl_z(10.4, Z_THRUST + 0.02, Z_DECK)
     c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK)                         # full disc: the horn screws pull on 5 mm of plastic, not on its rim
     c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket() + bearing_bores())
+    c -= Pos(0, 0, ze + 0.45) * bearing_bores()                       # the top of each seat may sag a little: printed without supports, hidden by the arm
     c += Pos(0, 0, ze) * Rot(0, 90, 0) * pads((-10, 3), (23, S_REAR))
     c -= Pos(0, 0, ze) * Rot(0, 90, 0) * lid_seat()
     c -= block(-7, 7, WIRE_FLOOR, 7, Z_DECK, ze - S_REAR) + block(-15, 0, -5, 5, Z_DECK, ze - S_REAR)   # its wires pass under the servo
