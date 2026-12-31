@@ -174,17 +174,17 @@ PARTS = {
         "lifted by the arm": [force(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), LIFT * Z)],
         "pushed sideways at the head": [force(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), KNOCK * Y),
                                         twist(lambda p: (np.abs(np.hypot(p[0], p[2] - ZE) - l.RE - 0.05) < 0.1), X, (0, 0, ZE), -KNOCK * 230)]}),
-    "lower_arm": (l.lower_arm, Z, SOLID, 4.0, square(LL), {
+    "lower_arm": (l.lower_arm, Y, SOLID, 4.0, square(LL), {
         "shoulder servo at stall": [couple(square(0), Y, (0, 0, 0), STALL)],
         "pushed sideways at the head": [force(square(0), KNOCK * Y), twist(square(0), X, (0, 0, 0), KNOCK * 200)]}),
     "hub": (l.hub, Y, SOLID, 1.6, seats(BOLTS45, l.FACE_LEFT + l.HUB_GRIP, axis=1), {
         "servo at stall": [couple(lambda p: (walls(0, l.SQUARE / 2, z=(-7, 7))(p) | walls(2, l.SQUARE / 2, x=(-7, 7))(p)) & (p[1] > 25), Y, (0, 0, 0), STALL / 2)]}),
-    "upper_arm": (l.upper_arm, Z, LIGHT, 4.0, arm_root, {
+    "upper_arm": (l.upper_arm, Y, LIGHT, 4.0, arm_root, {
         "wrist servo at stall": [couple(arm_wrist, Y, WRIST_POCKET, STALL)],
         "same, half of it on the M2 screws": [couple(arm_wrist, Y, WRIST_POCKET, STALL / 2), twist(wrist_screws, Y, (LU - 30.9, 0, 0), STALL / 2)],
         "elbow servo at stall": [force(arm_wrist, STALL / LU * Z)],
         "pushed sideways at the head": [force(arm_wrist, KNOCK * Y), twist(arm_wrist, X, (LU, 0, 0), KNOCK * 62)]}),
-    "elbow_pocket": (l.upper_arm, Z, LIGHT, 4.0, arm_wrist, {
+    "elbow_pocket": (l.upper_arm, Y, LIGHT, 4.0, arm_wrist, {
         "elbow servo at stall": [couple(arm_root, Y, (12.5, 0, 0), STALL)]}),
     "neck": (l.neck, X, SOLID, 2.0, seats(BOLTS45, l.FACE_LEFT + l.NECK_GRIP, -l.FACE - l.NECK_GRIP, axis=1), {
         "wrist servo at stall": [force(lambda p: p[2] > l.Z_HEAD_HORN - 0.01, STALL / l.Z_HEAD_HORN * X)],

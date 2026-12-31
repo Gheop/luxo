@@ -555,7 +555,7 @@ ARM_BODY = (25.0, 87.0)
 
 
 def lower_arm():
-    """Two side plates and a hollow body for the cables. Printed on edge, plates vertical.
+    """Two side plates and a hollow body for the cables. Printed lying on one plate: the supports only touch the inner faces.
 
     The hubs are separate parts: a one-piece arm could not slide over the bearings.
     """
@@ -637,7 +637,7 @@ def fade(part, edges, radius):
 
 
 def upper_arm():
-    """One piece. The elbow servo goes in from the rear (closed by the heel), the wrist servo from the front."""
+    """One piece, printed lying on one side. The elbow servo goes in from the rear (closed by the heel), the wrist servo from the front."""
     b = block(0, X_END, -Y_BODY, Y_BODY, -R_BODY, R_BODY) + cyl_y(R_BODY, -Y_BODY, Y_BODY)
     # Below the wrist, the sides go on as a crescent around the round legs of the fork. Above, the legs need the room to swing.
     b = (b + block(X_END - 1, L_UPPER, -Y_BODY, Y_BODY, -R_BODY, 0)).clean()
