@@ -44,7 +44,7 @@ Use **22 AWG (0.33 mm²) silicone wire, 1.4 mm outside**, for everything that go
 
 You need about 2.5 m of each colour in 22 AWG, and 1 m of red and black in 20 AWG. [WIRING.md](WIRING.md) lists every cut, with the diagram and the order to thread them.
 
-The lengths include the slack for the movements and 10 cm to open the base. The camera keeps its own 1 m cable, 13 cm longer than its route.
+The lengths include the slack for the movements and 10 cm to open the base. The camera keeps its own 1 m cable, about 19 cm longer than its route. Its jacket comes off inside the arms: see [WIRING.md](WIRING.md).
 
 ### Connectors and small parts
 
@@ -96,7 +96,7 @@ One bag for each group of assembly steps, as in a construction set. Press **Buil
 ## Before you wire
 
 - **Number the servos first.** They all leave the factory with the same address. Connect them one at a time and give them addresses 1 to 5.
-- **Solder after threading.** A servo plug does not fit through the arms: thread the bare wires, then join the plugs with solder and heat-shrink tube. The camera plug may not fit either: push its 4 contacts out of the plastic housing, thread the cable, then put them back in the same order.
+- **Solder after threading.** A servo plug does not fit through the arms: thread the bare wires, then join the plugs with solder and heat-shrink tube. The camera plug does not fit either, and its cable loses its jacket inside the arms: see [WIRING.md](WIRING.md).
 - **Fit the horns of the wrist servo last**, from the sides, after `wrist_cap`.
 - **The button cuts the microphones and the camera in software.** Wire it between a GPIO pin and ground. To be certain that nothing listens, unplug the lamp.
 - **Lower the torque limit of the servos to 60 %, before the first movement.** The printed joints need it. Holding the lamp in its most extreme pose takes 11.5 kg·cm out of 30, and the gestures 7. One servo draws 2.7 A when it stalls, and four of them share the same plug, rated for 3 A.

@@ -61,7 +61,16 @@ The step numbers are those of the assembly animation in the simulator.
 4. **Head (8 to 10).** Slide the rear shell over the bare wires. Solder the plug of servo 5. The LED wires go through the left hole, the camera cable through the right one. Solder the ring at 5 V, ground and DIN, not DOUT.
 5. **Base (16 to 18).** Solder the adapter plug to the shoulder cable. Trim the LED wires, but keep 10 cm so the plate can lie next to the shell.
 
-If the camera plug does not fit through, take a photo of its 4 wires, lift the tab of each contact with a needle and pull them out. Thread the cable, then put the contacts back in the same order.
+**Prepare the camera cable before step 1.** Its black jacket is 4.5 mm thick: with the 6 other wires it fills the 7.2 mm passages of the upper arm, and it is stiff enough to pull on the joints.
+
+1. Test the camera with the cable as delivered.
+2. Take a photo of the 4 wires in the white plug. Lift the tab of each contact with a needle and pull the contacts out: the plug is too wide for the arms.
+3. Slit the jacket over 65 cm from the camera end, with a shallow cut, and remove it. Keep the 35 cm at the USB end whole: that part stays in the base. Cut any shield flush with the jacket and cover its edge with shrink tube.
+4. Keep the 4 wires twisted together, above all green and white, which carry the data.
+5. Put the contacts back in the same order and test the camera again for 10 minutes, next to the servo wires, before you thread anything.
+6. Take the contacts out again, thread the wires from the base to the head, then put them back.
+
+In the head, the plug goes at the top of the board. The other way up, a clip is in the way of its wires. Do not snap off the frame around the board: the 4 clips hold it.
 
 ## Before you connect the Raspberry Pi
 
