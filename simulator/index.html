@@ -21,6 +21,9 @@ button:hover{background:#ffffff24}button[aria-pressed=true]{background:var(--bri
 label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;min-height:38px;font-size:15px}
 output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
 input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
+.pick{grid-template-columns:104px 1fr;margin-bottom:6px}[hidden]{display:none}
+select{font:inherit;font-size:15px;width:100%;min-height:44px;color:var(--ink);background:#2c4049;border:0;border-radius:9px;padding:4px 10px;cursor:pointer}select:disabled{opacity:.6}
+#study{margin:8px 0 0;font-size:14px;color:var(--soft)}#study a{color:var(--ink)}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:#10252e;padding:4px 10px;border-radius:7px;font-size:14px;transform:translate(14px,-120%);display:none;max-width:240px}
 #eye{position:fixed;border:2px solid var(--ink);border-radius:4px;pointer-events:none;display:none}
 #eye span{position:absolute;left:0;bottom:100%;font-size:14px;padding:2px 0}
@@ -29,11 +32,15 @@ input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
 @media(max-width:760px){aside{top:54%;width:auto;left:0;padding:14px 16px 28px}h1{font-size:32px}header{left:16px;top:12px}header p{font-size:14px}#caption{left:16px;right:16px;bottom:calc(46% + 12px);max-width:none}#caption b{font-size:19px}#caption span{font-size:14px}}
 </style></head><body>
 <div id="view"></div>
-<header><h1>Luxo</h1><p>Grab the ball and throw it: the lamp keeps an eye on it.</p></header>
+<header><h1 id="name">Luxo</h1><p>Grab the ball and throw it: the lamp keeps an eye on it.</p></header>
 <div id="eye"><span>What its camera sees</span></div><div id="tip"></div>
 <div id="caption" aria-live="polite"><b></b><span></span></div>
 <div id="status" role="status">Loading the lamp…</div>
 <aside>
+<h2>Model</h2>
+<label for="body" class="pick">Body<select id="body"></select></label>
+<label for="head" class="pick" hidden>Head<select id="head"></select></label>
+<p id="study" hidden>A design study: never built, not ready to be cut. <a href="https://github.com/Gheop/luxo/tree/main/aluna">Its CAD files</a></p>
 <h2>Gestures</h2><div class="g" id="gestures"></div>
 <label for="amplitude">Amplitude<input type="range" id="amplitude" min="0.2" max="1.5" step="0.05" value="1"><output></output></label>
 <label for="speed">Speed<input type="range" id="speed" min="0.4" max="2" step="0.05" value="1"><output></output></label>
@@ -42,10 +49,10 @@ input[type=range]{width:100%;height:32px;accent-color:var(--bright);margin:0}
 <h2>Mechanics</h2>
 <label for="veil">See-through<input type="range" id="veil" min="0" max="100" value="0"><output></output></label>
 <div class="g d"><button id="b-xray" aria-pressed="false">Look inside</button><button id="b-eye" aria-pressed="false">Camera view</button></div>
-<h2>Assembly</h2>
+<div id="assembly"><h2>Assembly</h2>
 <div class="g d"><button id="b-build">Build the lamp</button><button id="b-done" disabled>Back to the lamp</button><button id="b-prev" disabled>Previous step</button><button id="b-next" disabled>Next step</button></div>
-<label for="progress">Progress<input type="range" id="progress" min="0" max="1000" value="1000" disabled><output></output></label>
-<h2>Plastic colour</h2><div class="g d" id="colours"></div>
+<label for="progress">Progress<input type="range" id="progress" min="0" max="1000" value="1000" disabled><output></output></label></div>
+<h2 id="finish">Plastic colour</h2><div class="g d" id="colours"></div>
 <h2>Light</h2>
 <div class="g d" id="modes"></div>
 <label for="brightness">Brightness<input type="range" id="brightness" min="0" max="100" value="70"><output></output></label>
@@ -133,7 +140,12 @@ const PARTS = { base_shell: "Base shell",
   x_wire_camera: "Camera cable",
   x_wire_audio: "Speaker wires, microphone ribbon and cut-off wires" };
 const KINDS = [['caps_', 'Cap that hides the screws'], ['x_screws_', 'Screws'], ['x_plug_', 'Servo plugs'], ['x_wire_', 'Servo bus wires']];
-const partName = n => PARTS[n] ?? KINDS.find(([k]) => n?.startsWith(k))?.[1];
+Object.assign(PARTS, { top_plate: 'Top of the base', turntable: 'Turntable, level with the base', hub_yaw: 'Hub', lower_left: 'Lower arm plate', lower_right: 'Lower arm plate', lower_rods: 'Spacers', lower_shims: 'Shims',
+  upper_left: 'Upper arm plate', upper_right: 'Upper arm plate', upper_rods: 'Spacers', fork: 'Bent fork', fork_shims: 'Shims', head_low: 'Head beam', head_high: 'Head beam', head_rods: 'Spacers', bulkhead: 'Head bulkhead',
+  light_rods: 'Spacers', cover_rods: 'Spacers', camera_rods: 'Spacers', clips_low: 'Sleeve clips', clips_up: 'Sleeve clips', head_clip: 'Rubber grommet', grommet: 'Grommet', wire_camera: 'Camera wire', wire_led: 'LED wires',
+  petals: 'Petals, a single sheet', petals_rods: 'Spacers', printed_cone: 'Printed shade', printed_rods: 'Spacers', moon_back: 'LED and camera disc', moon_rods: 'Spacers', moon_opal: 'Opal acrylic disc', moon_camera_rods: 'Spacers', moon_wires: 'Head wires',
+  x_moon_screws: 'Screws', x_moon_led_ring: '32-LED ring', x_moon_camera: 'Wide-angle camera' });
+const partName = m => (n => PARTS[n] ?? KINDS.find(([k]) => n?.startsWith(k))?.[1])(m?.replace(/__[a-z]+$/, ''));   // lower_left__bubbles: one version of the part per pattern
 
 // --- Scene ------------------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -177,8 +189,11 @@ const AXES = gestures.axes, world = new THREE.Group(); world.rotation.x = -Math.
 const frames = { base: glb.scene.getObjectByName('lamp') ?? glb.scene }; for (const a of AXES) { frames[a] = glb.scene.getObjectByName('axis_' + a); frames[a].rotation.set(0, 0, 0); }   // past 90°, Euler angles read from the file add half turns on x and z
 const partial = [...new Set(mech.cable.map(c => c[0]).filter(r => r.includes('*')))].map(r => { const [a, f] = r.split('*'), [parent, p, axis] = mech.joints[a], g = frames[r] = new THREE.Group(); g.position.set(...p.map(v => v * MM)); frames[parent].add(g); return [g, a, axis, +f]; });   // the sleeve wraps around the axes
 const mats = {}, solids = [];
-glb.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; mats[o.material.name] = o.material; solids.push(o);
-  let p = o; while (p && !partName(p.name)) p = p.parent; o.userData.part = p?.name; });
+function register(root, mats) {
+  root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; mats[o.material.name] = o.material; solids.push(o);
+    let p = o; while (p && !partName(p.name)) p = p.parent; o.userData.part = p?.name; });
+}
+register(glb.scene, mats); const luxo = [...solids];
 mats.diffuser.visible = false;   // replaced by the light ring, coloured LED by LED
 const VEILED = ['shell', 'accent', 'dark', 'diffuser', 'white'].map(n => mats[n]).filter(Boolean);
 
@@ -194,17 +209,19 @@ const eye = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 10); eye.position.set(
 eye.up.set(0, 0, 1); { const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)); eye.quaternion.setFromRotationMatrix(m); }
 
 // Cables: redrawn for every pose.
+let route = mech.cable;
 const cables = [0x111315].map(c => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: c, roughness: .85 })); m.castShadow = true; m.userData.label = 'Single sleeve: servos, LEDs and camera'; world.add(m); solids.push(m); return m; });
 const toWorld = (r, p, v) => world.worldToLocal(frames[r].localToWorld(v.set(p[0] * MM, p[1] * MM, p[2] * MM)));
 function followPose() {
   world.updateMatrixWorld(true);
-  cables.forEach((m, i) => { const pts = mech.cable.map(([r, p]) => toWorld(r, [p[0], p[1] + 0, p[2]], new THREE.Vector3()));
+  cables.forEach((m, i) => { const pts = route.map(([r, p]) => toWorld(r, [p[0], p[1] + 0, p[2]], new THREE.Vector3()));
     m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 160, 3.3 * MM, 12); });
 }
 
 // --- Control: the same logic as planned for the Raspberry Pi ------------------------------------------------
 const V_MAX = [120, 120, 120, 180, 220], STIFF = [13, 13, 13, 18, 20];   // °/s and 1/s, axis by axis: the head is light, it may be quicker (see cad/stability.py)
-const state = { mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, glow: 1, light: 'Steady', voice: 'Whistler' };
+let aluna = null;   // the aluminium study, loaded the first time someone picks it
+const state = { body: 'petg', head: 'cone', mode: 'Follow the ball', manual: [0, 0, 0, 0, 0], gesture: null, t: 0, rest: 0, glow: 1, light: 'Steady', voice: 'Whistler' };
 const V_POSE = 90, A_POSE = 300;   // °/s and °/s²: gradual start and stop between two poses, or the lamp tips over (see cad/stability.py)
 const pos = [0, 0, 0, 0, 0], vel = [0, 0, 0, 0, 0], eased = [0, 0, 0, 0, 0], pace = [0, 0, 0, 0, 0];
 function clamp(p) {
@@ -241,8 +258,8 @@ function control(dt) {
   pose();
 }
 function pose() {
-  AXES.forEach((a, i) => { const [, , axis, rest] = mech.joints[a]; frames[a].rotation[axis] = (rest + pos[i]) * RAD; });
-  for (const [g, a, axis, f] of partial) g.rotation[axis] = frames[a].rotation[axis] * f;
+  AXES.forEach((a, i) => { const [, , axis, rest] = mech.joints[a]; frames[a].rotation[axis] = (rest + pos[i]) * RAD; if (aluna) aluna.frames[a].rotation[axis] = frames[a].rotation[axis]; });
+  for (const [g, a, axis, f] of aluna ? [...partial, ...aluna.partial] : partial) g.rotation[axis] = frames[a].rotation[axis] * f;
 }
 
 // --- Assembly: replays the moves checked by cad/assembly.py --------------------------------------------------
@@ -319,7 +336,7 @@ function lightUp(t) {
   average.multiplyScalar(1 / N);
   const n = SEG + 1, milky = m ? .5 : .15; for (let j = 0; j <= ROWS; j++) { const k = .55 + .45 * Math.sin(Math.PI * j / ROWS); for (let s = 0; s < n; s++) { const x = s / SEG * N, i = Math.floor(x); tmp.copy(led[i % N]).lerp(led[(i + 1) % N], x - i); const w = Math.max(tmp.r, tmp.g, tmp.b); tmp.lerp(pale.setRGB(w, w, w), milky);   /* white plastic: a dim warm light must not look brown */ tints.setXYZ(j * n + s, tmp.r * 2.2 * k, tmp.g * 2.2 * k, tmp.b * 2.2 * k); } }
   tints.needsUpdate = true; beam.color.copy(average); beam.intensity = 0.8; beam.visible = f > 0;
-  const p = $('room').value / 100; scene.environmentIntensity = 0.03 + p * 0.55; daylight.intensity = p * p * 3.2;
+  const p = $('room').value / 100; scene.environmentIntensity = 0.03 + p * (state.body === 'petg' ? 0.55 : 1.1);   /* bare metal only shows what it reflects */ daylight.intensity = p * p * 3.2;
   scene.background.set(0x050c10).lerp(tmp.set(0x4e8494), p); scene.fog.color.copy(scene.background);
 }
 function veil() {
@@ -327,6 +344,7 @@ function veil() {
   for (const m of VEILED) { if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } m.opacity = o; m.depthWrite = !clear; m.side = clear ? THREE.DoubleSide : THREE.FrontSide; }
   for (const s of solids) if (VEILED.includes(s.material)) s.castShadow = o > 0.5;
   ring.material.transparent = clear; ring.material.opacity = Math.max(o, 0.35);
+  if (aluna) { aluna.moon.material.transparent = clear; aluna.moon.material.opacity = ring.material.opacity; }
 }
 
 // --- Sounds: made by animations/sounds.py, in step with each gesture ------------------------------------
@@ -346,12 +364,16 @@ async function sing(g) {
 }
 
 // --- Controls ------------------------------------------------------------------------------------------
-const COLOURS = { Sand: 0xdcc6a4, White: 0xeeebe2, 'Pebble grey': 0x9a9d9b, Vermilion: 0xef5a2c };
-function paint(n) { state.colour = n; for (const m of [mats.shell, mats.accent]) m?.color.set(COLOURS[n]); }
+const PLASTICS = { Sand: 0xdcc6a4, White: 0xeeebe2, 'Pebble grey': 0x9a9d9b, Vermilion: 0xef5a2c }, METALS = { Natural: 0xd9dbde, Black: 0x26282b, Champagne: 0xd8bd92, Copper: 0xc9805a };
+function paint(n) {
+  const metal = state.body !== 'petg'; state.colour = state[metal ? 'metal' : 'plastic'] = n;
+  for (const m of metal ? [aluna.mats.alu, aluna.mats.disc] : [mats.shell, mats.accent]) m?.color.set((metal ? METALS : PLASTICS)[n]);
+}
+function swatches() { const metal = state.body !== 'petg'; $('finish').textContent = metal ? 'Aluminium finish' : 'Plastic colour'; $('colours').innerHTML = Object.keys(metal ? METALS : PLASTICS).map(m => button(m, m)).join(''); }
 const button = (txt, id) => `<button data-v="${id}" aria-pressed="false">${txt}</button>`;
 $('gestures').innerHTML = Object.entries(GESTURE_NAMES).filter(([k]) => gestures.gestures[k]).map(([k, n]) => button(n, k)).join('');
 $('voices').innerHTML = Object.keys(VOICES).map(m => button(m, m)).join('');
-$('colours').innerHTML = Object.keys(COLOURS).map(m => button(m, m)).join('');
+swatches();
 $('modes').innerHTML = Object.keys(MODES).map(m => button(m, m)).join('');
 $('poses').innerHTML = Object.keys(POSES).map(m => button(m, m)).join('');
 $('axes').innerHTML = AXES.map(a => `<label for="x-${a}">${AXIS_NAMES[a]}<input type="range" id="x-${a}" min="${mech.limits[a][0]}" max="${mech.limits[a][1]}" step="1" value="0"><output></output></label>`).join('');
@@ -376,6 +398,51 @@ const UNITS = { amplitude: v => '× ' + (+v).toFixed(2), speed: v => '× ' + (+v
 function labels() { for (const k in UNITS) $(k).nextElementSibling.textContent = UNITS[k]($(k).value); }
 document.querySelector('aside').addEventListener('input', labels);
 
+// --- Aluna: the same joints and gestures in a body of cut aluminium (../aluna) --------------------------------
+const BODIES = { petg: 'Luxo, printed', smooth: 'Aluna, smooth', bubbles: 'Aluna, bubbles', gradient: 'Aluna, gradient', cells: 'Aluna, cells', wave: 'Aluna, wave', triangles: 'Aluna, triangles' };
+const HEADS = { cone: 'Rolled cone', petals: 'Bent petals', moon: 'Moon', printed: 'Printed cone' };
+for (const [id, names] of [['body', BODIES], ['head', HEADS]]) $(id).innerHTML = Object.entries(names).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+function shownNow(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+async function loadAluna() {
+  const say = Object.assign(document.createElement('div'), { id: 'status', textContent: 'Loading Aluna…' }); say.setAttribute('role', 'status'); document.body.append(say);
+  try {
+    const [info, file] = await Promise.all([fetch('aluna.json').then(r => { if (!r.ok) throw new Error(`aluna.json: ${r.status}`); return r.json(); }),
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('aluna.glb', e => { say.textContent = `Loading Aluna: ${(e.loaded / 1e6).toFixed(1)} MB`; })]);
+    const a = { info, root: file.scene, mats: {}, frames: { base: file.scene.getObjectByName('lamp') } };
+    for (const n of AXES) { a.frames[n] = file.scene.getObjectByName('axis_' + n); a.frames[n].rotation.set(0, 0, 0); }
+    a.partial = [...new Set(info.cable.map(c => c[0]).filter(r => r.includes('*') && !frames[r]))].map(r => { const [n, f] = r.split('*'), [parent, p, axis] = mech.joints[n], g = frames[r] = new THREE.Group(); g.position.set(...p.map(v => v * MM)); frames[parent].add(g); return [g, n, axis, +f]; });
+    register(a.root, a.mats); a.mats.diffuser.visible = a.mats.opal.visible = false;   // both replaced by a lit surface
+    for (const n of ['alu', 'disc', 'dark']) VEILED.push(a.mats[n]);
+    for (const m of Object.values(a.mats)) if (m.metalness > .5) { m.roughness = Math.max(m.roughness, .42);
+      m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float glare = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (glare > .55) outgoingLight *= (.55 + .3 * (1. - exp(-(glare - .55) / .6))) / glare;
+#include <opaque_fragment>`); }; }   // the sun and the lamp would burn out on bare metal
+    // Moon head: the whole opal disc lights up, in the colours of the ring.
+    const moon = a.moon = new THREE.Mesh(new THREE.RingGeometry(7.7 * MM, 61 * MM, SEG, ROWS), ring.material.clone()), opal = new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: .5 });
+    moon.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * .6;'); }; moon.material.customProgramCacheKey = () => 'moon';
+    moon.geometry.setAttribute('color', tints); moon.rotation.set(0, Math.PI / 2, 0); moon.position.set((info.x_moon + .1) * MM, 0, mech.z_head * MM); frames.roll.add(moon);
+    const edge = new THREE.Mesh(new THREE.CylinderGeometry(61 * MM, 61 * MM, 2 * MM, 96, 1, true), opal), back = new THREE.Mesh(new THREE.RingGeometry(7.7 * MM, 61 * MM, 96), opal);
+    edge.rotation.x = Math.PI / 2; edge.position.z = -1.05 * MM; back.rotation.y = Math.PI; back.position.z = -2.1 * MM; moon.add(edge, back);
+    a.parts = Object.entries(info.parts).map(([n, [pattern, heads]]) => [a.root.getObjectByName(n), pattern, heads]); a.root.visible = false; world.add(a.root); aluna = a; pose();
+  } finally { say.remove(); }
+}
+async function choose(body, head = state.head) {
+  if (body !== 'petg' && !aluna) {
+    $('body').disabled = $('head').disabled = true;
+    try { await loadAluna(); } catch (e) { console.warn('Aluna could not be loaded', e); body = 'petg'; }
+    $('body').disabled = $('head').disabled = false;
+  }
+  building(false); state.body = body; state.head = head; const metal = body !== 'petg', moon = metal && head === 'moon';
+  $('body').value = body; $('head').value = head; $('head').parentElement.hidden = $('study').hidden = !metal; $('assembly').hidden = metal; $('name').textContent = metal ? 'Aluna' : 'Luxo'; document.title = metal ? 'Aluna simulator' : 'Luxo simulator';
+  for (const o of luxo) o.visible = !metal;   // not the whole model: the ring, the beam and the camera view hang from its joints
+  if (aluna) { aluna.root.visible = metal; for (const [o, pattern, heads] of aluna.parts) o.visible = (!pattern || pattern === body) && (!heads || heads.includes(head)); aluna.moon.visible = moon; }
+  ring.visible = !moon; route = metal ? aluna.info.cable : mech.cable;
+  const x = (moon ? aluna.info.x_moon : mech.x_ring + 3) * MM; beam.position.x = eye.position.x = x;
+  swatches(); paint((metal ? state.metal : state.plastic) ?? (metal ? 'Natural' : 'Sand')); veil(); buttons();
+  history.replaceState(null, '', metal ? `#${body}/${head}` : location.pathname + location.search);
+}
+function fromLink() { const [b, h] = location.hash.slice(1).split('/'); if (Object.hasOwn(BODIES, b) && (b !== state.body || h !== state.head)) choose(b, Object.hasOwn(HEADS, h) ? h : 'cone'); }   // #smooth/cone opens that version
+$('body').onchange = e => choose(e.target.value); $('head').onchange = e => choose(state.body, e.target.value);
+
 // --- Ball and labels ------------------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -R_BALL), pt = new THREE.Vector3(); let held = false, last = null, tipT = 0;
 const aim = e => { const b = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); raycaster.setFromCamera(mouse, cam); };
@@ -383,7 +450,7 @@ renderer.domElement.addEventListener('pointerdown', e => { aim(e); const s = new
 renderer.domElement.addEventListener('pointermove', e => { aim(e);
   if (held) { if (raycaster.ray.intersectPlane(plane, pt)) { const t = performance.now(); pt.x = limit(pt.x, -.6, .9); pt.z = limit(pt.z, -.8, .8); if (last) { const d = Math.max((t - last) / 1000, .004); vBall.lerp(pt.clone().sub(ball.position).divideScalar(d), .4).clampLength(0, 2.5); } rollBall(pt.clone().sub(ball.position)); last = t; } return; }
   if (e.pointerType === 'touch' || e.buttons || performance.now() - tipT < 60) return; tipT = performance.now();
-  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids, false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.label ?? partName(h.object.userData.part)), b = $('tip');
+  const clear = $('veil').value > 30, h = raycaster.intersectObjects(solids.filter(shownNow), false).find(h => !(clear && VEILED.includes(h.object.material))), n = h && (h.object.userData.label ?? partName(h.object.userData.part)), b = $('tip');
   b.style.display = n ? 'block' : 'none'; if (n) { b.textContent = n; b.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; b.style.top = Math.max(e.clientY, 44) + 'px'; } });
 const release = () => { if (!held) return; held = false; orbit.enabled = true; if (performance.now() - last > 80) vBall.set(0, 0, 0); };
 renderer.domElement.addEventListener('pointerup', release); renderer.domElement.addEventListener('pointercancel', release); renderer.domElement.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
@@ -411,8 +478,8 @@ function frame(t) {
   if ($('eye').style.display === 'block') { const b = $('eye').getBoundingClientRect(); renderer.setScissorTest(true); renderer.setScissor(b.left, H - b.bottom, b.width, b.height); renderer.setViewport(b.left, H - b.bottom, b.width, b.height); renderer.render(scene, eye); renderer.setScissorTest(false); renderer.setViewport(0, 0, L, H); }
 }
 function start() {
-  paint('Sand'); resize(); labels(); veil(); buttons(); renderer.setAnimationLoop(frame);
+  paint('Sand'); resize(); labels(); veil(); buttons(); renderer.setAnimationLoop(frame); fromLink(); addEventListener('hashchange', fromLink);
 }
 start();
-window.luxo = { build, building, eye, state, pos, ball, cam, orbit, renderer, lookAt, frame };
+window.luxo = { choose, build, building, eye, state, pos, ball, cam, orbit, renderer, lookAt, frame };
 </script></body></html>

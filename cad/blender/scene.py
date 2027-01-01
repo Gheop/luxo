@@ -1,6 +1,7 @@
 """Assemble the articulated lamp: writes lamp.blend, the simulator model and, on request, the renders.
 
     blender -b -P scene.py [-- renders]
+    blender -b -P scene.py -- aluna        only the simulator model of the aluminium study, built by ../../aluna/build.py
 
 In lamp.blend, rotate the "axis_yaw", "axis_shoulder"... empties to pose the lamp;
 the "curious" gesture is already animated.
@@ -17,7 +18,8 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 MECH = json.loads((HERE.parent / "mechanics.json").read_text())
-INDEX = json.loads((HERE.parent / ".cache" / "index.json").read_text())
+ALUNA = HERE.parent.parent / "aluna" / ".cache" if "aluna" in sys.argv else None      # same joints, other parts
+INDEX = json.loads(((ALUNA or HERE.parent / ".cache") / "index.json").read_text())
 MM = 0.001
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -30,6 +32,7 @@ COLOURS = {  # linear colour, metallic, roughness
     "wire_servo": ((0.80, 0.25, 0.02), 0, 0.5), "wire_power": ((0.65, 0.02, 0.02), 0, 0.5), "wire_5v": ((0.80, 0.05, 0.25), 0, 0.5),
     "wire_led": ((0.05, 0.45, 0.12), 0, 0.5), "wire_usb": ((0.02, 0.15, 0.60), 0, 0.5), "wire_data": ((0.70, 0.60, 0.05), 0, 0.5),
     "speaker": ((0.05, 0.05, 0.05), 0, 0.7), "rubber": ((0.015, 0.015, 0.015), 0, 0.9),
+    "alu": ((0.80, 0.81, 0.83), 1, 0.33), "disc": ((0.80, 0.81, 0.83), 1, 0.28), "opal": ((0.92, 0.90, 0.86), 0, 0.45),
     "white": ((0.85, 0.85, 0.85), 0, 0.5), "camera": ((0.02, 0.02, 0.025), 0, 0.2), "led": ((1, 0.95, 0.85), 0, 0.4), "diffuser": ((0.95, 0.93, 0.88), 0, 0.5)}
 
 
@@ -133,7 +136,7 @@ for n in ("Printed parts", "Components", "Cables", "Set"):
 
 tris = 0
 for name, d in INDEX.items():
-    bpy.ops.wm.stl_import(filepath=str(HERE / "meshes" / f"{name}.stl"), global_scale=MM)
+    bpy.ops.wm.stl_import(filepath=str((ALUNA or HERE) / "meshes" / f"{name}.stl"), global_scale=MM)
     o = bpy.context.selected_objects[0]
     for c in list(o.users_collection):
         c.objects.unlink(o)
@@ -172,8 +175,10 @@ for name, d in INDEX.items():
     tris += len(o.data.polygons)
 print("TRIANGLES", tris)
 
-bpy.ops.export_scene.gltf(filepath=str(HERE.parent.parent / "simulator" / "raw.glb"), export_format="GLB", export_yup=False,
+bpy.ops.export_scene.gltf(filepath=str(ALUNA / "raw.glb" if ALUNA else HERE.parent.parent / "simulator" / "raw.glb"), export_format="GLB", export_yup=False,
                           export_animations=False, export_texcoords=False, export_apply=False)
+if ALUNA:
+    sys.exit()
 
 # --- Cable: hooks make it follow the pose ---------------------------------
 cables = groups["Cables"].objects
