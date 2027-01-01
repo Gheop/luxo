@@ -160,6 +160,14 @@ def bearing_bores():
     return cyl_y(RE + 0.05, Y_BEARING - 0.1, Y_BODY + 1) + cyl_y(RE + 0.05, -Y_BODY - 1, -Y_BEARING + 0.1)
 
 
+def bearing_roofs():
+    """The top of a horizontal bore sags without supports: two slopes at 45° and a short flat bridge replace it. The bearing rests on the other 270°."""
+    r, h = RE + 0.05, RE + 0.65
+    a, b = r / math.sqrt(2), r * math.sqrt(2) - h
+    roof = make_face(Polyline((-a, a), (-b, h), (b, h), (a, a), (0, 0), close=True))
+    return Compound(children=[Pos(0, y, 0) * Rot(90, 0, 0) * extrude(roof, Y_BODY + 1.1 - Y_BEARING) for y in (Y_BODY + 1, -Y_BEARING + 0.1)])
+
+
 def soften(part, edges, radii=(3.0, 2.0, 1.2)):
     """Round whatever the kernel accepts, trying the largest radius first."""
     for r in radii:
@@ -509,7 +517,7 @@ def column():
     c += cyl_z(10.4, Z_THRUST + 0.02, Z_DECK)
     c += cyl_z(22.35, Z_THRUST + 0.6, Z_DECK)                         # full disc: the horn screws pull on 5 mm of plastic, not on its rim
     c -= Pos(0, 0, ze) * (Rot(0, 90, 0) * servo_pocket() + bearing_bores())
-    c -= Pos(0, 0, ze + 0.45) * bearing_bores()                       # the top of each seat may sag a little: printed without supports, hidden by the arm
+    c -= Pos(0, 0, ze) * bearing_roofs()
     c += Pos(0, 0, ze) * Rot(0, 90, 0) * pads((-10, 3), (23, S_REAR))
     c -= Pos(0, 0, ze) * Rot(0, 90, 0) * lid_seat()
     c -= block(-7, 7, WIRE_FLOOR, 7, Z_DECK, ze - S_REAR) + block(-15, 0, -5, 5, Z_DECK, ze - S_REAR)   # its wires pass under the servo
