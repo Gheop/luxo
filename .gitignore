@@ -4,6 +4,7 @@ __pycache__/
 *.blend1
 /cad/.cache/
 /cad/blender/meshes/
+/aluna/.cache/
 /simulator/raw.glb
 
 # Rebuilt by blender/scene.py; they contain local paths
