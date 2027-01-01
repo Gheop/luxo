@@ -16,12 +16,13 @@ A 5-axis desk lamp that listens, answers and moves, inspired by Luxo Jr. You bui
 |------|-------|
 | Body (CAD) | Designed and checked by computation. Nothing has been printed yet |
 | 3D simulator | Works |
+| [Aluna](aluna/README.md), the same lamp in cut aluminium | Design study, never built |
 | Voice | Working prototype, in French only. Gestures are printed on screen |
 | Servo control, camera, light | To do |
 
 ## Run the simulator locally
 
-The simulator shows the lamp, its gestures, its light and its mechanics. **Build the lamp** plays the assembly step by step. It needs an internet connection, because Three.js comes from a CDN.
+The simulator shows the lamp, its gestures, its light and its mechanics. **Build the lamp** plays the assembly step by step. It needs an internet connection, because Three.js comes from a CDN. The **Body** menu also shows [Aluna](aluna/README.md), a study of the same lamp in aluminium sheet.
 
 ```sh
 git clone https://github.com/Gheop/luxo.git
@@ -276,6 +277,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.10.0  | 2027-01-01 | Introduce Aluna, the study in aluminium sheet, and the Body menu of the simulator |
 | 3.9.1   | 2026-12-30 | Update the print times of plates 02, 03, 04, 06, 09, 10 and 11 |
 | 3.9.0   | 2026-12-30 | Add the seam and speed settings and the optional tape of the wrist, update print times and safety factors |
 | 3.8.0   | 2026-12-30 | Explain the letters of the hubs, print the column with 6 walls, update print times and safety factors |
