@@ -367,7 +367,7 @@ LABELS = [
 
 def label(name, at, z, height, angle):
     """Raised letters, two layers of 0.3 mm. Bold: a stroke must be wider than the 0.4 mm nozzle."""
-    text = Text(name, height / 0.716, font="Arial", font_style=FontStyle.BOLD)          # 0.716: height of a capital for a font size of 1
+    text = Text(name, height / 0.716, font="Liberation Sans", font_style=FontStyle.BOLD)          # 0.716: height of a capital for a font size of 1
     c = text.bounding_box().center()
     return extrude(Pos(*at, z - 0.1) * Rot(0, 0, angle) * Pos(-c.X, -c.Y, 0) * text, 0.7)
 
@@ -610,7 +610,7 @@ def hub(side=1):
     m = m if side > 0 else m.mirror(Plane.XZ)
     # The two sides differ by 0.2 mm only: name them on the end that rests on the horn, hidden once fitted.
     end = side * ((FACE_LEFT if side > 0 else FACE) + 0.05)
-    name = Text("L" if side > 0 else "R", 4 / 0.716, font="Arial", font_style=FontStyle.BOLD, align=(Align.CENTER, Align.CENTER))
+    name = Text("L" if side > 0 else "R", 4 / 0.716, font="Liberation Sans", font_style=FontStyle.BOLD, align=(Align.CENTER, Align.CENTER))
     return m - Plane((6.6, end, 0), x_dir=(side, 0, 0), z_dir=(0, -side, 0)).location * extrude(name, 0.5, both=True)
 
 
