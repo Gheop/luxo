@@ -675,19 +675,14 @@ def wrist_cap():
     """Rounded end of the arm: hides the wrist servo. Centred on the wrist axis, so the neck turns around it without touching.
 
     Slides over the servo from the front and holds with 4 pegs pressed into the arm. Carries no load.
+    Both sides are flat: it prints lying on one of them, and a step there would put the whole side on supports.
     """
     x0 = -WRIST_END + 0.1
     c = cyl_y(R_NOSE, -Y_NOSE, Y_NOSE) + block(x0 - 3, 0, -Y_NOSE, Y_NOSE, -R_NOSE, R_NOSE)
-    # Under the axis, it fills the arm from side to side, just outside the turning legs of the fork, then narrows in a curve
-    w, x1 = 19.4, -8.5
-    side = Spline((x1, w), (0, Y_NOSE), tangents=[(1, 0), (1, 0)])
-    half = make_face(Polyline((0, Y_NOSE), (0, 0), (x0 - 3, 0), (x0 - 3, w), (x1, w)) + side)
-    fill = extrude(half, R_NOSE, dir=(0, 0, -1)) + extrude(half.mirror(Plane.XZ), R_NOSE, dir=(0, 0, -1))
-    c += fill - (cyl_y(WRIST_END, -40, -Y_NOSE) + cyl_y(WRIST_END, Y_NOSE, 40))
     back = make_face(Polyline((x0 - 30, -40), (x0, -40), (x0, 0), (x0 - 1.23, R_BODY), (x0 - 1.23, 40), (x0 - 30, 40), close=True))       # leans like the end of the arm
     c = (c - extrude(Plane.XZ * back, 40, both=True)).clean()
     c = fade(c, [e for e in c.edges() if abs(abs(e.center().Y) - Y_NOSE) < 0.01 and e.center().X > 5],
-             lambda p: 0.12 + 1.08 * min(1, max(0, 1 - p.X / (x0 if p.Z > 0 else x1))))
+             lambda p: 0.12 + 1.08 * min(1, max(0, 1 - p.X / x0)))
     c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
     c -= cyl_y(10.3, -40, 40)                                         # the horns, fitted from the sides
     c -= block(-60, 0, -40, 17.4, -3.4, 3.4)                          # the ends of the shaft pass here
