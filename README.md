@@ -14,7 +14,7 @@ A 5-axis desk lamp that listens, answers and moves, inspired by Luxo Jr. You bui
 
 | Part | State |
 |------|-------|
-| Body (CAD) | Designed and checked by computation. Nothing has been printed yet |
+| Body (CAD) | Designed and checked by computation. Printing has started, nothing is assembled yet |
 | 3D simulator | Works |
 | [Aluna](aluna/README.md), the same lamp in cut aluminium | Design study, never built |
 | Voice | Working prototype, in French only. Gestures are printed on screen |
@@ -101,7 +101,7 @@ These servos are kept as references, to test if the ST3215 disappoints. The most
 
 ## Print and assemble
 
-The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. Only the vent and insert test pieces have been checked so far, so start with one joint to adjust the clearances.
+The parts are in `cad/stl/` and fit a 250 × 210 mm bed. PLA is fine for tests. Only the test pieces (vents, inserts, clips, lock of the shade) have been checked so far, so start with one joint to adjust the clearances.
 
 To see the 18 steps, press **Build the lamp** in the [simulator](https://gheop.github.io/luxo/). `cad/assembly.py` checks that each part can reach its place without hitting another one.
 
@@ -111,7 +111,7 @@ No glue is needed, except 2 strips of double-sided tape under the LED ring and t
 - **The bottom plate names each place** in raised letters: Raspberry Pi, reSpeaker, servos, speaker, 12 V, 5 V, LED driver.
 - **The boards have no screws.** Push each board over its pins until the hooks click. To remove it, bend the hooks outwards.
 - **Slide the steel bars** into the bottom plate until the tongue clicks. Press the tongue to take them out.
-- **Keep the layers in the direction that the strength check assumes.** Stack them along Z for `base_shell` (upside down), `yaw_cradle`, `column`, `lower_arm`, `upper_arm` and `bottom_plate`, along Y for the hubs and `wrist_cap`, and along X for `neck`, `head_rear`, `lampshade` and `light_plate`. The axes are those of the STL files.
+- **Keep the layers in the direction that the strength check assumes.** Stack them along Z for `base_shell` (upside down), `yaw_cradle`, `column` and `bottom_plate`, along Y for `lower_arm`, `upper_arm`, the hubs and `wrist_cap`, and along X for `neck`, `head_rear`, `lampshade` and `light_plate`. The axes are those of the STL files.
 - **Block the supports in the cable tunnels** of `column`, `lower_arm` and `upper_arm`: you could not take them out. Add supports in the bar tunnels of `bottom_plate`, and take them out from above, through the windows in the roof. The rest of the base needs none.
 - **Try the vents first.** `stl/test/vent_corner.stl` is a corner of the base with its small holes. Print it before the whole base.
 - **Print the loaded parts solid enough.** Use 5 walls and 50 % infill for `neck`, `lower_arm` and the hubs. The square seats of the hubs carry the torque of the servos.
@@ -124,7 +124,8 @@ No glue is needed, except 2 strips of double-sided tape under the LED ring and t
 - **Screw the camera cover on last.** It turns clockwise by hand, for about half a turn. It clamps the diffuser, which holds the shade liner. Unscrew it to reach the LEDs and the camera.
 - **Press the heel and the column cap in by hand.** Small ribs hold them. To remove them, put a small screwdriver in the notch.
 - **Caps hide the screws.** Press them in by hand. Lift them out with a small screwdriver.
-- **Black tape can hide the last glimpse of the wrist wires.** The wrist cap covers them except for a slot of less than 1 mm. This step is optional.
+- **Black tape can hide the last glimpse of the wrist wires.** Their channel stays open behind the wrist cap, hidden by the leg of the neck. This step is optional.
+- **Use layers of 0.1 mm between 0.2 and 2.4 mm on plates 05 to 08.** The rounded edges that face the bed come out smoother.
 - **The base closes without screws.** Press the bottom plate until its 8 clips click, then push the feet in. Each foot locks the clip behind it. To open the base, pull the feet out with a screwdriver, then lift the plate at the slot in the middle of the rear edge.
 - **The speaker and the microphones click in too.** Put the hole of a speaker lug over the pin, then push. Slide the microphone bar up behind the front face.
 - **Print the feet in PETG or in TPU 95A.** `feet.stl` takes discs of rubber, `stl/test/foot_soft.stl` needs none.
@@ -138,18 +139,18 @@ PrusaSlicer estimates for an Original Prusa MK3S with a 0.4 mm nozzle, at normal
 | No. | Plate | Material | Layer | Time | Filament |
 |---:|---|---|---|---:|---:|
 | 01 | Test pieces: [vents](cad/stl/test/vent_corner.stl), [inserts](cad/stl/test/insert_test.stl) | PETG | 0.2 mm | 2 h 22 | 24 g |
-| 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl) | PETG | 0.2 mm | 3 h 47 | 38 g |
-| 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 45 | 146 g |
-| 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 13 h 10 | 226 g |
-| 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 6 h 49 | 84 g |
-| 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 8 h 27 | 142 g |
-| 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 5 h 43 | 88 g |
-| 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 58 | 72 g |
-| 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 8 h 02 | 112 g |
-| 10 | [Lampshade](cad/stl/lampshade.stl) | PETG | 0.2 mm | 7 h 50 | 127 g |
-| 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 4 h 41 | 64 g |
+| 02 | [Servo cradle](cad/stl/yaw_cradle.stl), [feet](cad/stl/feet.stl) | PETG | 0.2 mm | 3 h 52 | 38 g |
+| 03 | [Bottom plate](cad/stl/bottom_plate.stl) | PETG | 0.3 mm | 7 h 51 | 146 g |
+| 04 | [Base](cad/stl/base_shell.stl) | PETG | 0.2 mm | 13 h 16 | 226 g |
+| 05 | [Column](cad/stl/column.stl), [its cap](cad/stl/column_cap.stl), [heel](cad/stl/heel.stl) | PETG | 0.2 mm | 6 h 31 | 81 g |
+| 06 | [Lower arm](cad/stl/lower_arm.stl) | PETG | 0.2 mm | 9 h 22 | 171 g |
+| 07 | [Upper arm](cad/stl/upper_arm.stl) | PETG | 0.2 mm | 6 h 03 | 88 g |
+| 08 | Shoulder hubs ([left](cad/stl/hub_shoulder_left.stl), [right](cad/stl/hub_shoulder_right.stl)), elbow hubs ([left](cad/stl/hub_elbow_left.stl), [right](cad/stl/hub_elbow_right.stl)), [neck](cad/stl/neck.stl), [wrist cap](cad/stl/wrist_cap.stl), screw caps of the shoulder ([left](cad/stl/caps_shoulder_left.stl), [right](cad/stl/caps_shoulder_right.stl)), upper arm ([left](cad/stl/caps_upper_arm_left.stl), [right](cad/stl/caps_upper_arm_right.stl)) and neck ([left](cad/stl/caps_neck_left.stl), [right](cad/stl/caps_neck_right.stl)) | PETG | 0.2 mm | 6 h 25 | 67 g |
+| 09 | [Rear of the head](cad/stl/head_rear.stl), [light plate](cad/stl/light_plate.stl) | PETG | 0.2 mm | 8 h 52 | 122 g |
+| 10 | [Lampshade](cad/stl/lampshade.stl) | PETG | 0.2 mm | 7 h 48 | 127 g |
+| 11 | [Shade liner](cad/stl/shade_liner.stl), [camera cover](cad/stl/camera_cover.stl) | PETG | 0.2 mm | 5 h 34 | 63 g |
 | 12 | [Diffuser](cad/stl/diffuser.stl) | PLA, white | 0.15 mm | 2 h 29 | 23 g |
-| | **Total** | | | **78 h 03** | **1146 g** |
+| | **Total** | | | **80 h 25** | **1176 g** |
 
 The diffuser is in white PLA for now, to test the light.
 
@@ -220,15 +221,15 @@ To run one load only, add its name: `stress.py lampshade:bumped`.
 | `bottom_plate` | 2.8 |
 | `base_shell` | 4.2 |
 | `foot` | 4.6 |
-| `lower_arm` | 5.6 |
+| `light_plate` | 6.2 |
 | `yaw_cradle` | 7.1 |
 | `hub_shoulder`, `hub_elbow` | 8.0 |
 | `neck` | 8.2 |
-| `upper_arm` | 7.3 |
-| `light_plate` | 9.4 |
-| `column` | 9.9 |
+| `lower_arm` | 8.8 |
 | `head_rear` | 9.1 |
-| `wrist_cap` | 37.6 |
+| `column` | 11.1 |
+| `upper_arm` | 11.2 |
+| `wrist_cap` | 37.1 |
 
 Limits of the calculation:
 
@@ -236,7 +237,7 @@ Limits of the calculation:
 - Heat, long-term creep and repeated shocks are not covered.
 - The walls count as solid, and the infill as a softer core. Follow the print settings above.
 
-Six parts were also checked with 3D Builds, a separate and stricter tool. It pushes with the edges of the servo and counts the thin walls, so its factors are 2 to 9 times lower. Its goal is 2.5 at the peak too. Trust the lower figure.
+Six parts were also checked with 3D Builds, a separate and stricter tool. It pushes with the edges of the servo and counts the thin walls, so its factors are 2 to 9 times lower. Its goal is 2.5 at the peak too. Trust the lower figure. The arms were tested standing up, before they were printed lying on one side.
 
 | Part | At 60 % torque | At full torque | Weak point |
 |------|---------------:|---------------:|------------|
@@ -277,6 +278,7 @@ This is a personal project, not affiliated with Pixar, Luxo or Autonomous.
 
 | Version | Date       | Changes             |
 |---------|------------|---------------------|
+| 3.11.0  | 2027-01-01 | Add the fine layers under rounded edges, lay the arms on their side, update the print state, print times and safety factors |
 | 3.10.0  | 2027-01-01 | Introduce Aluna, the study in aluminium sheet, and the Body menu of the simulator |
 | 3.9.1   | 2026-12-30 | Update the print times of plates 02, 03, 04, 06, 09, 10 and 11 |
 | 3.9.0   | 2026-12-30 | Add the seam and speed settings and the optional tape of the wrist, update print times and safety factors |
