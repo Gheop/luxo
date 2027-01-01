@@ -684,6 +684,7 @@ def wrist_cap():
 
     Slides over the servo from the front and holds with 4 pegs pressed into the arm. Carries no load.
     Both sides are flat: it prints lying on one of them, and a step there would put the whole side on supports.
+    The channel of the wires stays open behind it, hidden by the leg of the neck: tongues thin enough to fit there break off.
     """
     x0 = -WRIST_END + 0.1
     c = cyl_y(R_NOSE, -Y_NOSE, Y_NOSE) + block(x0 - 3, 0, -Y_NOSE, Y_NOSE, -R_NOSE, R_NOSE)
@@ -694,11 +695,6 @@ def wrist_cap():
     c -= block(-60, S_FRONT + GAP, -16.8, 16.8, -S_WIDTH / 2 - GAP, S_WIDTH / 2 + GAP)
     c -= cyl_y(10.3, -40, 40)                                         # the horns, fitted from the sides
     c -= block(-60, 0, -40, 17.4, -3.4, 3.4)                          # the ends of the shaft pass here
-    # Tongue across the channel of the wires, which stays open in the arm because the back of the servo slides through it
-    x, y0, y1 = -WRIST_END - 1.4, -20.5, -17.05
-    tongue = make_face(Polyline((-WRIST_END + 0.6, y1), (-WRIST_END - 0.1, y1), (x, y1 - 1.3), (x, y0), (-WRIST_END - 0.1, y0), (-WRIST_END - 0.1, -Y_NOSE), (-WRIST_END + 0.6, -Y_NOSE), close=True))
-    flush = Pos(-L_UPPER, 0, 0) * lean_back(X_END) & block(-30, 30, -40, -Y_NOSE, 0, 40)                       # level with the end of the arm
-    c += extrude(tongue, 9.45, both=True) - flush - block(-30, 0, -30, -19.35, -10, 0.4) - block(-30, 0, -19.3, 0, -3.3, 3.3)   # for the sides of the arm and the end of the shaft
     for y, z in NOSE_PEGS:
         c += cyl_x(1.97, -WRIST_END - 8, -WRIST_END + 2, y, z)
     return Pos(L_UPPER, 0, 0) * c
