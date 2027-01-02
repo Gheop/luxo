@@ -32,7 +32,7 @@ def write(name):
     from build123d import import_brep
     shape = import_brep(CACHE / f"{name}.brep")
     purchased = name.startswith("x_")
-    export_stl(shape, MESHES / f"{name}.stl", tolerance=0.15 if purchased else 0.05, angular_tolerance=0.4 if purchased else 0.3 if name in THREADED else 0.15)
+    export_stl(shape, MESHES / f"{name}.stl", tolerance=0.15 if purchased else 0.05, angular_tolerance=0.4 if purchased else 0.25 if name in THREADED else 0.15)
     if not purchased:
         export_stl(shape, STL / f"{name}.stl", tolerance=0.02, angular_tolerance=0.2 if name in THREADED else 0.1)
     return name
