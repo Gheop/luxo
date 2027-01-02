@@ -55,7 +55,7 @@ BOARD, ADAPTER = (41.6, -56.5), (-11.2, -57.5)  # centres of the reSpeaker board
 Z_BOARDS = 24.4                  # underside of the circuit boards
 
 Z_HEAD_HORN = 44.0          # above the wrist axis
-Z_HEAD = Z_HEAD_HORN + FACE # optical axis
+Z_HEAD = Z_HEAD_HORN + FACE_LEFT # optical axis; the driven horn points down, as the neck is screwed to it
 
 # Allowed travel, in degrees around the rest pose. check.py verifies it is collision-free.
 LIMITS = {"yaw": (-120, 120), "shoulder": (-22, 50), "elbow": (-92, 45), "wrist": (-40, 65), "roll": (-80, 80)}
@@ -1049,7 +1049,7 @@ def parts():
         "x_servo_wrist": ("elbow", "servo", Compound(children=[x for x in wrist.solids() if x not in horns])),
         "x_servo_wrist_horn_left": ("elbow", "servo", horns[0]),
         "x_servo_wrist_horn_right": ("elbow", "servo", horns[1]),
-        "x_servo_roll": ("roll", "servo", Pos(0, 0, Z_HEAD) * Rot(-90, 0, 0) * Rot(0, 0, 180) * Rot(0, 0, 0) * sv),
+        "x_servo_roll": ("roll", "servo", Pos(0, 0, Z_HEAD) * Rot(90, 0, 0) * Rot(0, 0, 180) * sv),
         "x_thrust_bearing": ("base", "steel", Pos(0, 0, Z_THRUST - 49.67) * load("thrust_bearing_axk4565")),
         "x_bearing_shoulder_left": ("yaw", "steel", bearing(0, yb, SHOULDER[1])),
         "x_bearing_shoulder_right": ("yaw", "steel", bearing(0, -yb, SHOULDER[1])),

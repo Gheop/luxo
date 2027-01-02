@@ -103,7 +103,7 @@ def sequence():
     s.add("x_servo_wrist_horn_right", "elbow", (0, -40, 0), bench=ARM)
     s.add("x_bearing_elbow_left", "elbow", (0, 50, 0), bench=ARM)
     s.add("x_bearing_elbow_right", "elbow", (0, -50, 0), bench=ARM)
-    s.step("Neck and head servo", "Slide the servo into the rear shell from the front. Then push the neck in from below and screw it to the servo.")
+    s.step("Neck and head servo", "Slide the servo into the rear shell from the front, with its driven horn down: that one turns the head. Then push the neck in from below and screw it to the servo.")
     s.add("head_rear", "roll", bench=HEAD)
     s.add("x_servo_roll x_plug_roll x_wire_roll", "roll", (100, 0, 0), bench=HEAD)
     s.add("neck", "wrist", (0, 0, -60), bench=HEAD)

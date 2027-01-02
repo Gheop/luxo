@@ -31,7 +31,7 @@ All M3 screws are button heads (ISO 7380): the caps have no room for a taller he
 | 4 | M3 × 10 | Base servo cradle, into inserts |
 | 16 | M3 × 10 | Hubs, into the horns of the shoulder and elbow servos |
 | 4 | M3 × 8 | Column, into the horn of the base servo |
-| 4 | M3 × 8 | Neck, into the horn of the head servo |
+| 4 | M3 × 8 | Neck, into the driven horn of the head servo |
 | 8 | M3 × 6 | Neck, into the horns of the wrist servo |
 | 4 | M2 × 8 | Wrist servo, into its case |
 | 4 | M3 × 5.7 brass heat-set insert (ruthex RX-M3x5.7), for a **4.0 mm** hole | Base servo cradle |

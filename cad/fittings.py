@@ -14,7 +14,7 @@ SERVO = {  # joint -> (frame of the part that holds the servo, location of the s
     "shoulder": ("yaw", Pos(0, 0, l.SHOULDER[1]) * Rot(0, 90, 0)),
     "elbow": ("elbow", Location()),
     "wrist": ("elbow", Pos(l.L_UPPER, 0, 0) * Rot(0, 180, 0)),
-    "roll": ("roll", Pos(0, 0, l.Z_HEAD) * Rot(-90, 0, 0) * Rot(0, 0, 180))}
+    "roll": ("roll", Pos(0, 0, l.Z_HEAD) * Rot(90, 0, 0) * Rot(0, 0, 180))}
 # Pi USB-A sockets (y, z), all facing +X at x = 31.1
 USB_RESPEAKER, USB_ADAPTER, USB_CAMERA = (59.0, 30.5), (59.0, 38.6), (77.0, 30.5)
 
